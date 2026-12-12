@@ -19,14 +19,16 @@
     <script src="cms/js/supabase.js"></script>
 
     <!-- Video loader -->
-    <script src="cms/js/videos.js" defer></script>
+    <script src="cms/js/video-media.js" defer></script>
+    <script src="cms/js/videos.js?v=2" defer></script>
     <!-- theme loader -->
     <script src="theme.js?v=2"></script>
 
 <link rel="stylesheet" href="shared-ui.css">
+<link rel="stylesheet" href="section-pages.css">
 </head>
 
-<body>
+<body class="videos-library">
 
 
 <!-- ========================= -->
@@ -75,198 +77,41 @@
 <!-- VIDEOS TOP -->
 <!-- ========================================= -->
 
-<section class="videos-top">
-
-
-    <!-- ========================= -->
-    <!-- FEATURED VIDEO -->
-    <!-- ========================= -->
-
-    <div class="featured-video">
-
-        <div id="featuredVideo">
-
-            Loading...
-
-        </div>
-
-    </div>
-
-
-
-    <!-- ========================= -->
-    <!-- LATEST VIDEOS -->
-    <!-- ========================= -->
-
-    <aside class="top-stories">
-
-        <div class="top-stories-header">
-
-            <h2>Latest Videos</h2>
-
-            <a href="#">View All →</a>
-
-        </div>
-
-
-        <div
-            id="latestVideos"
-            class="top-stories-grid">
-
-            Loading...
-
-        </div>
-
-    </aside>
-
-</section>
-
-        <!-- ========================= -->
-    <!-- LATEST VIDEOS -->
-    <!-- ========================= -->
-
-<section class="category-section">
-
-    <div class="section-heading">
-        <h2>Latest Videos</h2>
-        <a href="#">View All →</a>
-    </div>
-
-    <div
-        class="category-grid"
-        id="videosLatest">
-    </div>
-
-</section>
-
-<!-- ========================================= -->
-<!-- POLITICS VIDEOS -->
-<!-- ========================================= -->
-
-<section class="category-section">
-
-    <div class="section-heading">
-
-        <h2>Politics</h2>
-
-        <a href="politics.html">View All →</a>
-
-    </div>
-
-
-    <div
-        class="category-grid"
-        id="videosPolitics">
-
-    </div>
-
-</section>
-
-
-
-<!-- ========================================= -->
-<!-- BUSINESS VIDEOS -->
-<!-- ========================================= -->
-
-<section class="category-section">
-
-    <div class="section-heading">
-
-        <h2>Business</h2>
-
-        <a href="business.html">View All →</a>
-
-    </div>
-
-
-    <div
-        class="category-grid"
-        id="videosBusiness">
-
-    </div>
-
-</section>
-
-
-
-<!-- ========================================= -->
-<!-- TECHNOLOGY VIDEOS -->
-<!-- ========================================= -->
-
-<section class="category-section">
-
-    <div class="section-heading">
-
-        <h2>Technology</h2>
-
-        <a href="technology.html">View All →</a>
-
-    </div>
-
-
-    <div
-        class="category-grid"
-        id="videosTechnology">
-
-    </div>
-
-</section>
-
-
-
-<!-- ========================================= -->
-<!-- SPORTS VIDEOS -->
-<!-- ========================================= -->
-
-<section class="category-section">
-
-    <div class="section-heading">
-
-        <h2>Sports</h2>
-
-        <a href="sports.html">View All →</a>
-
-    </div>
-
-
-    <div
-        class="category-grid"
-        id="videosSports">
-
-    </div>
-
-</section>
-
-
-
-<!-- ========================================= -->
-<!-- ENTERTAINMENT VIDEOS -->
-<!-- ========================================= -->
-
-<section class="category-section">
-
-    <div class="section-heading">
-
-        <h2>Entertainment</h2>
-
-        <a href="entertainment.html">View All →</a>
-
-    </div>
-
-
-    <div
-        class="category-grid"
-        id="videosEntertainment">
-
-    </div>
-
-</section>
-
-
-
-<!-- ========================= -->
-<!-- FOOTER -->
-<!-- ========================= -->
+<main class="video-library">
+    <section class="video-library-featured" aria-label="Featured video">
+        <div id="featuredVideo" aria-live="polite">Loading featured video…</div>
+    </section>
+
+    <section class="category-section" aria-labelledby="latestVideosHeading">
+        <div class="section-heading"><h2 id="latestVideosHeading">Latest Videos</h2></div>
+        <div class="category-grid video-library-grid" id="videosLatest">Loading videos…</div>
+    </section>
+
+    <section class="category-section" aria-labelledby="videosPoliticsHeading" hidden>
+        <div class="section-heading"><h2 id="videosPoliticsHeading">Politics</h2></div>
+        <div class="category-grid video-library-grid" id="videosPolitics" data-video-category="Politics"></div>
+    </section>
+
+    <section class="category-section" aria-labelledby="videosBusinessHeading" hidden>
+        <div class="section-heading"><h2 id="videosBusinessHeading">Business</h2></div>
+        <div class="category-grid video-library-grid" id="videosBusiness" data-video-category="Business"></div>
+    </section>
+
+    <section class="category-section" aria-labelledby="videosTechnologyHeading" hidden>
+        <div class="section-heading"><h2 id="videosTechnologyHeading">Technology</h2></div>
+        <div class="category-grid video-library-grid" id="videosTechnology" data-video-category="Technology"></div>
+    </section>
+
+    <section class="category-section" aria-labelledby="videosSportsHeading" hidden>
+        <div class="section-heading"><h2 id="videosSportsHeading">Sports</h2></div>
+        <div class="category-grid video-library-grid" id="videosSports" data-video-category="Sports"></div>
+    </section>
+
+    <section class="category-section" aria-labelledby="videosEntertainmentHeading" hidden>
+        <div class="section-heading"><h2 id="videosEntertainmentHeading">Entertainment</h2></div>
+        <div class="category-grid video-library-grid" id="videosEntertainment" data-video-category="Entertainment"></div>
+    </section>
+</main>
 
 <footer class="footer">
 

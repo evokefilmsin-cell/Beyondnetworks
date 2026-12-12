@@ -1,18 +1,3 @@
-function getDetailYouTubeId(value) {
-    try {
-        const url = new URL(value);
-        const host = url.hostname.toLowerCase();
-        const [type, pathId] = url.pathname.split("/").filter(Boolean);
-        const id = host === "youtu.be" ? type :
-            /(^|\.)youtube(?:-nocookie)?\.com$/.test(host) ?
-                (["embed", "shorts", "live"].includes(type) ? pathId : url.searchParams.get("v")) :
-                null;
-        return /^[\w-]{11}$/.test(id || "") ? id : null;
-    } catch {
-        return null;
-    }
-}
-
 async function loadMoreVideos(currentVideo) {
     const { data, error } = await supabaseClient.from("articles")
         .select("slug, title, category, featured_image, video_url, publish_date")
@@ -26,7 +11,7 @@ async function loadMoreVideos(currentVideo) {
     const videos = [
         ...data.filter(video => video.category === currentVideo.category),
         ...data.filter(video => video.category !== currentVideo.category)
-    ].filter(video => getDetailYouTubeId(video.video_url)).slice(0, 4);
+    ].filter(video => getYouTubeId(video.video_url)).slice(0, 4);
     if (!videos.length) return;
 
     const list = document.getElementById("moreVideos");
@@ -34,7 +19,7 @@ async function loadMoreVideos(currentVideo) {
         const link = document.createElement("a");
         link.href = `video.html?slug=${encodeURIComponent(video.slug)}`;
         const image = document.createElement("img");
-        const thumbnail = `https://i.ytimg.com/vi/${getDetailYouTubeId(video.video_url)}/hqdefault.jpg`;
+        const thumbnail = `https://i.ytimg.com/vi/${getYouTubeId(video.video_url)}/hqdefault.jpg`;
         image.src = video.featured_image || thumbnail;
         image.alt = "";
         image.loading = "lazy";
@@ -92,7 +77,7 @@ async function loadVideoDetail() {
     }
 
     const player = document.createElement("div");
-    const videoId = getDetailYouTubeId(data.video_url);
+    const videoId = getYouTubeId(data.video_url);
     if (videoId) {
         player.className = "youtube-player";
         const iframe = document.createElement("iframe");
