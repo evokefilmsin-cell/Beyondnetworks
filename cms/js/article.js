@@ -31,6 +31,29 @@ function updateNextArticle() {
     link.closest("section").hidden = false;
 }
 
+function loadArticleAd() {
+    const placement = document.getElementById("articleAd");
+    const { adClient, adSlot } = placement.dataset;
+    if (!/^ca-pub-\d{16}$/.test(adClient) || !/^\d+$/.test(adSlot)) return;
+
+    const script = document.createElement("script");
+    script.async = true;
+    script.crossOrigin = "anonymous";
+    script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adClient}`;
+    script.addEventListener("load", () => {
+        const ad = document.createElement("ins");
+        ad.className = "adsbygoogle";
+        ad.dataset.adClient = adClient;
+        ad.dataset.adSlot = adSlot;
+        ad.dataset.adFormat = "auto";
+        ad.dataset.fullWidthResponsive = "true";
+        placement.replaceChildren(ad);
+        placement.hidden = false;
+        (window.adsbygoogle ??= []).push({});
+    }, { once: true });
+    document.head.append(script);
+}
+
 function enableNextArticleSwipe() {
     const link = document.getElementById("nextArticleLink");
     const section = link.closest("section");
@@ -347,6 +370,7 @@ async function loadArticle() {
     // RELATED STORIES
     // ==================================
 
+    loadArticleAd();
     currentArticleLoaded = true;
     updateNextArticle();
     loadRelatedStories(

@@ -305,3 +305,14 @@
     .mobile-next-article p { font-size: 13px; color: var(--reading-muted); }
     .mobile-next-article a { color: inherit; font-weight: 700; line-height: 1.35; }
 }
+
+
+.article-ad {
+    width: calc(100% - 2 * var(--reading-gutter));
+    max-width: 806px;
+    margin: 24px auto;
+}
+
+.article-ad .adsbygoogle { display: block; }
+
+.article-ad:has(.adsbygoogle[data-ad-status="unfilled"]) { display: none; }
