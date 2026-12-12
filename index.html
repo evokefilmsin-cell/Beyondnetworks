@@ -7,6 +7,8 @@
   <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="mobile.css">
 <script src="mobile.js" defer></script>
+<link rel="stylesheet" href="desktop-home.css">
+<script src="desktop-home.js" defer></script>
 </head>
 
 <body>
@@ -17,7 +19,7 @@
 </div>
 
     <nav>
-  <a href="index.html">Home</a>
+  <a href="index.html" aria-current="page">Home</a>
   <a href="videos.html">Videos</a>
   <a href="politics.html">Politics</a>
   <a href="business.html">Business</a>
@@ -25,12 +27,20 @@
   <a href="sports.html">Sports</a>
   <a href="entertainment.html">Entertainment</a>
 </nav>
-     <button
+    <div class="desktop-header-actions">
+      <button type="button" id="desktopSearch" class="desktop-home-only" aria-haspopup="dialog" aria-controls="mobilePanel">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+          <circle cx="10.5" cy="10.5" r="5.5"></circle><path d="m15 15 5 5"></path>
+        </svg>
+        <span>Search</span>
+      </button>
+      <button
         id="themeToggle"
         class="theme-toggle"
         aria-label="Toggle light and dark mode">
         ☀️
-    </button>
+      </button>
+    </div>
 
   </header>
 <section class="mobile-only mobile-breaking" aria-label="Breaking news">
@@ -43,6 +53,43 @@
         <h2 id="mobileLatestHeading" tabindex="-1">Latest News</h2>
         <div id="mobileFeed"></div>
     </section>
+</main>
+<section class="desktop-home-only desktop-breaking" aria-label="Breaking news">
+  <div class="desktop-home-wrap desktop-breaking-inner">
+    <strong>Breaking</strong>
+    <div id="desktopBreakingStory" aria-live="polite">Loading headlines…</div>
+    <div class="desktop-controls" id="desktopBreakingControls" hidden>
+      <button type="button" data-step="-1" aria-label="Previous breaking headline">‹</button>
+      <button type="button" data-step="1" aria-label="Next breaking headline">›</button>
+    </div>
+  </div>
+</section>
+<main class="desktop-home-only desktop-home-wrap desktop-home">
+  <div class="desktop-news-grid">
+    <div>
+      <section class="desktop-lead" aria-label="Lead stories">
+        <div id="desktopLeadStory" aria-live="polite">Loading top story…</div>
+        <div class="desktop-controls desktop-lead-controls" id="desktopLeadControls" hidden>
+          <span id="desktopLeadPosition"></span>
+          <button type="button" data-step="-1" aria-label="Previous lead story">‹</button>
+          <button type="button" data-step="1" aria-label="Next lead story">›</button>
+        </div>
+      </section>
+      <div id="desktopSupportingStories" class="desktop-supporting"></div>
+    </div>
+    <aside class="desktop-updates" aria-label="News updates">
+      <div class="desktop-update-switch" role="group" aria-label="News feed">
+        <button type="button" data-feed="latest" aria-pressed="true" aria-controls="desktopUpdates">Latest</button>
+        <button type="button" data-feed="trending" aria-pressed="false" aria-controls="desktopUpdates">Trending</button>
+      </div>
+      <div id="desktopUpdates" aria-live="polite">Loading stories…</div>
+      <button type="button" id="desktopMoreUpdates" aria-controls="desktopUpdates" aria-expanded="false" hidden>Show more stories</button>
+    </aside>
+  </div>
+  <section class="desktop-more" id="desktopMoreStories" aria-labelledby="desktopMoreHeading" hidden>
+    <h2 id="desktopMoreHeading">More Top Stories</h2>
+    <div id="desktopTopStories" class="desktop-top-stories"></div>
+  </section>
 </main>
 <section class="breaking-bar">
 
