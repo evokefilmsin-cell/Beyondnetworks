@@ -92,9 +92,38 @@
 
     .reading-article .article-page .article-right {
         display: block;
-        position: static;
+        position: relative;
+        top: auto;
+        align-self: stretch;
         width: 100%;
         min-width: 0;
+    }
+
+    .reading-article .article-right .trending-box {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 16px;
+        overflow: hidden;
+    }
+
+    .reading-article .trending-box h2 {
+        flex: none;
+        margin-bottom: 12px;
+        font-size: 22px;
+    }
+
+    #trendingNewsArticle {
+        flex: 1;
+        min-height: 0;
+        padding-inline-end: 6px;
+        overflow-y: auto;
+        scrollbar-width: thin;
+    }
+
+    #trendingNewsArticle .mini-news {
+        padding-block: 10px;
     }
 }
 
