@@ -38,6 +38,7 @@ async function loadFeaturedStory() {
     if (error) {
 
         renderMobileHome(null, [], error);
+        window.desktopHomepage?.featured([], [], error);
 
         console.error(
             "Hero Stories Error:",
@@ -52,6 +53,7 @@ async function loadFeaturedStory() {
     if (!data || data.length === 0) {
 
         renderMobileHome(null, []);
+        window.desktopHomepage?.featured([], []);
 
         console.log(
             "No published stories found"
@@ -106,6 +108,7 @@ async function loadFeaturedStory() {
     // ==================================
 
     renderMobileHome(heroStories[0], data);
+    window.desktopHomepage?.featured(heroStories, data);
 
     const heroSlides =
         document.getElementById(
@@ -344,7 +347,7 @@ async function loadFeaturedStory() {
 
     // Automatically change hero
 
-    if (heroStories.length > 1) {
+    if (heroStories.length > 1 && !window.desktopHomepage) {
 
         setInterval(() => {
 
@@ -698,6 +701,7 @@ async function loadBreakingNews() {
         .order("publish_date", { ascending: false });
 
     renderMobileBreaking(data, error);
+    window.desktopHomepage?.breaking(data, error);
 
     if (error) {
 
@@ -751,6 +755,8 @@ async function loadLatestUpdates() {
         .eq("status", "Published")
         .order("publish_date", { ascending: false })
         .limit(10);
+
+    window.desktopHomepage?.feed("latest", data, error);
 
     if (error) {
 
@@ -823,6 +829,8 @@ async function loadTrendingStories() {
         .eq("is_trending", true)
         .order("publish_date", { ascending: false })
         .limit(10);
+
+    window.desktopHomepage?.feed("trending", data, error);
 
     if (error) {
 

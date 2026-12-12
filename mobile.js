@@ -81,6 +81,7 @@ function positionActiveCategory() {
 }
 
 const mobilePanel = mobileChrome.querySelector("dialog");
+const desktopSearch = document.getElementById("desktopSearch");
 const sections = mobilePanel.querySelector(".mobile-section-links");
 const search = mobilePanel.querySelector(".mobile-search");
 const searchInput = search.querySelector("input");
@@ -88,16 +89,18 @@ const searchStatus = search.querySelector(".mobile-search-status");
 const searchResults = search.querySelector(".mobile-search-results");
 let searchVersion = 0;
 
-for (const button of mobileChrome.querySelectorAll("[data-panel]")) {
-    button.addEventListener("click", () => {
-        const searching = button.dataset.panel === "search";
-        mobilePanel.querySelector("h2").textContent = searching ? "Search" : "Sections";
-        sections.hidden = searching;
-        search.hidden = !searching;
-        mobilePanel.showModal();
-        if (searching) searchInput.focus();
-    });
+function openNewsPanel(searching) {
+    mobilePanel.querySelector("h2").textContent = searching ? "Search" : "Sections";
+    sections.hidden = searching;
+    search.hidden = !searching;
+    mobilePanel.showModal();
+    if (searching) searchInput.focus();
 }
+
+for (const button of mobileChrome.querySelectorAll("[data-panel]")) {
+    button.addEventListener("click", () => openNewsPanel(button.dataset.panel === "search"));
+}
+desktopSearch?.addEventListener("click", () => openNewsPanel(true));
 
 mobilePanel.addEventListener("close", () => {
     searchVersion++;
@@ -105,7 +108,11 @@ mobilePanel.addEventListener("close", () => {
 });
 
 function updateMobileViewport() {
-    if (!mobileViewport.matches && mobilePanel.open) mobilePanel.close();
+    if (mobilePanel.open && (!mobileViewport.matches || desktopSearch)) mobilePanel.close();
+    if (desktopSearch) {
+        const panelParent = mobileViewport.matches ? mobileChrome : desktopHeader;
+        if (mobilePanel.parentElement !== panelParent) panelParent.append(mobilePanel);
+    }
     positionActiveCategory();
 }
 
