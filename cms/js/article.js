@@ -915,94 +915,81 @@ async function loadTrendingSidebar() {
 // ======================================
 
 async function loadLatestSidebar() {
-
-    const {
-        data,
-        error
-    } = await supabaseClient
-
-        .from("articles")
-
-        .select("*")
-
-        .eq(
-            "status",
-            "Published"
-        )
-
-        .order(
-            "publish_date",
-            {
-                ascending: false
-            }
-        )
-
+    const row = document.getElementById("latestNewsArticle");
+    const { data, error } = await supabaseClient.from("articles")
+        .select("slug, title, category, featured_image")
+        .eq("status", "Published")
+        .order("publish_date", { ascending: false })
         .limit(8);
 
-
-    if (error) {
-
-        console.error(
-            "Latest news error:",
-            error
-        );
-
-        return;
-
-    }
-
-
-    const sidebar =
-        document.getElementById(
-            "latestNewsArticle"
-        );
-
-
-    if (!sidebar) {
+    if (error || !data?.length) {
+        row.textContent = error ? "Latest stories temporarily unavailable." : "No latest stories.";
         return;
     }
 
+    const cards = data.map(story => {
+        const link = document.createElement("a");
+        link.href = `article.html?slug=${encodeURIComponent(story.slug)}`;
+        const image = document.createElement("img");
+        const fallback = "images/logo.png";
+        image.src = story.featured_image || fallback;
+        image.alt = "";
+        image.loading = "lazy";
+        image.addEventListener("error", () => { image.src = fallback; }, { once: true });
 
-    sidebar.innerHTML =
-        "";
+        const copy = document.createElement("div");
+        const category = document.createElement("span");
+        category.textContent = story.category || "News";
+        const title = document.createElement("h3");
+        title.textContent = story.title;
+        copy.append(category, title);
+        link.append(image, copy);
+        return link;
+    });
+    row.replaceChildren(...cards);
 
+    const pause = document.getElementById("latestNewsPause");
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+    const hover = matchMedia("(hover: hover)");
+    const delay = 5000;
+    let paused = false;
+    let lastInteraction = -Infinity;
+    let timer;
 
-    data.forEach(
-        article => {
-
-            sidebar.innerHTML += `
-
-                <div class="mini-news">
-
-                    <a
-                        href="article.html?slug=${encodeURIComponent(article.slug)}"
-                    >
-
-                        <img
-                            src="${article.featured_image || ""}"
-                            alt="${article.title || ""}"
-                            class="mini-thumb"
-                        >
-
-                        <span class="mini-category">
-                            ${article.category || "News"}
-                        </span>
-
-                        <h4 class="mini-title">
-                            ${article.title || ""}
-                        </h4>
-
-                    </a>
-
-                </div>
-
-            `;
-
+    function advance() {
+        if (document.hidden || row.contains(document.activeElement) ||
+            (hover.matches && row.matches(":hover")) || performance.now() - lastInteraction < delay) return;
+        const max = row.scrollWidth - row.clientWidth;
+        if (row.scrollLeft >= max - 2) {
+            row.scrollTo({ left: 0 });
+            return;
         }
-    );
+        const next = cards.find(card => card.offsetLeft > row.scrollLeft + 2);
+        row.scrollTo({ left: next?.offsetLeft ?? max, behavior: "smooth" });
+    }
 
+    let visible = false;
+    function updateTimer() {
+        clearInterval(timer);
+        pause.hidden = reduce.matches || row.scrollWidth <= row.clientWidth;
+        if (!pause.hidden && !paused && visible) timer = setInterval(advance, delay);
+    }
+    pause.addEventListener("click", () => {
+        paused = !paused;
+        pause.textContent = paused ? "Play" : "Pause";
+        updateTimer();
+    });
+    for (const event of ["pointerdown", "pointerup", "wheel"]) {
+        row.addEventListener(event, () => { lastInteraction = performance.now(); }, { passive: true });
+    }
+    reduce.addEventListener("change", updateTimer);
+    new ResizeObserver(updateTimer).observe(row);
+    new IntersectionObserver(([entry]) => {
+        visible = entry.isIntersecting;
+        updateTimer();
+    }, { threshold: 0.25 }).observe(row);
+    updateTimer();
 }
-
 
 // ======================================
 // RELATED STORIES

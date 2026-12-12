@@ -10,7 +10,7 @@
 
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="mobile.css">
-<link rel="stylesheet" href="reading.css?v=2">
+<link rel="stylesheet" href="reading.css?v=3">
 <script src="mobile.js" defer></script>
 
 </head>
@@ -138,20 +138,13 @@ class="related-grid">
 </section>
 
 
-<div class="reading-discovery">
-    <aside class="article-left">
-
-        <div class="latest-box">
-            <h2>Latest News</h2>
-
-            <div id="latestNewsArticle">
-                Loading...
-            </div>
-
-        </div>
-
-    </aside>
-</div>
+<section class="reading-latest" aria-labelledby="latestNewsHeading">
+    <div class="reading-latest-heading">
+        <h2 id="latestNewsHeading">Latest News</h2>
+        <button id="latestNewsPause" type="button" aria-controls="latestNewsArticle" hidden>Pause</button>
+    </div>
+    <div id="latestNewsArticle" tabindex="0" role="region" aria-labelledby="latestNewsHeading">Loading…</div>
+</section>
 
 <!-- BREAKING TICKER -->
 
@@ -184,7 +177,7 @@ BREAKING
 
 <script src="cms/js/supabase.js"></script>
 
-<script src="cms/js/article.js?v=2"></script>
+<script src="cms/js/article.js?v=3"></script>
 <script src="theme.js"></script>
 
 </body>
