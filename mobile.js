@@ -223,10 +223,10 @@ function renderMobileHome(lead, stories, error) {
 }
 
 function renderMobileBreaking(stories, error) {
-    const ticker = document.getElementById("mobileBreaking");
-    if (stories?.length) {
-        ticker.replaceChildren(...stories.map(story => mobileStoryLink(story)));
-    } else {
-        ticker.textContent = error ? "Headlines temporarily unavailable" : "No breaking headlines";
-    }
+    window.renderBreakingTicker?.(
+        document.getElementById("mobileBreaking"),
+        document.getElementById("mobileBreakingControls"),
+        stories,
+        error
+    );
 }

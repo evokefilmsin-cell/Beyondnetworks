@@ -5,10 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>BeyondNetworks News</title>
   <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="mobile.css">
-<script src="mobile.js" defer></script>
-<link rel="stylesheet" href="desktop-home.css">
-<script src="desktop-home.js" defer></script>
+<link rel="stylesheet" href="mobile.css?v=3">
+<script src="breaking-ticker.js" defer></script>
+<script src="mobile.js?v=3" defer></script>
+<link rel="stylesheet" href="desktop-home.css?v=2">
+<script src="desktop-home.js?v=2" defer></script>
 </head>
 
 <body>
@@ -45,7 +46,10 @@
   </header>
 <section class="mobile-only mobile-breaking" aria-label="Breaking news">
     <strong>Breaking</strong>
-    <div id="mobileBreaking" class="mobile-breaking-links">Loading headlines…</div>
+    <div id="mobileBreaking" class="mobile-breaking-links breaking-viewport">Loading headlines…</div>
+    <div id="mobileBreakingControls" hidden>
+        <button type="button" id="mobileBreakingPause" data-pause aria-label="Pause breaking headlines" aria-controls="mobileBreaking">Ⅱ</button>
+    </div>
 </section>
 <main class="mobile-only mobile-home">
     <div id="mobileLead" aria-live="polite"><p>Loading top story…</p></div>
@@ -57,8 +61,9 @@
 <section class="desktop-home-only desktop-breaking" aria-label="Breaking news">
   <div class="desktop-home-wrap desktop-breaking-inner">
     <strong>Breaking</strong>
-    <div id="desktopBreakingStory" aria-live="polite">Loading headlines…</div>
+    <div id="desktopBreakingStory" class="breaking-viewport">Loading headlines…</div>
     <div class="desktop-controls" id="desktopBreakingControls" hidden>
+      <button type="button" data-pause aria-label="Pause breaking headlines" aria-controls="desktopBreakingStory">Ⅱ</button>
       <button type="button" data-step="-1" aria-label="Previous breaking headline">‹</button>
       <button type="button" data-step="1" aria-label="Next breaking headline">›</button>
     </div>

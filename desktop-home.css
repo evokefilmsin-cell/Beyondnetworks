@@ -1,3 +1,33 @@
+/* Shared by the mobile and desktop homepage breaking strips. */
+.breaking-viewport {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.breaking-viewport::-webkit-scrollbar { display: none; }
+.breaking-viewport .breaking-track {
+    position: relative;
+    display: flex;
+    flex: none;
+    gap: 32px;
+    padding-right: 32px;
+}
+
+.breaking-viewport .breaking-track[hidden],
+.breaking-viewport ~ div [data-pause][hidden] { display: none; }
+
+.breaking-viewport a {
+    flex: none;
+    padding-block: 5px;
+    color: inherit;
+    white-space: nowrap;
+    text-decoration: none;
+}
+
 .desktop-home-only {
     display: none;
 }

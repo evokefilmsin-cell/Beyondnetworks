@@ -15,13 +15,9 @@
 
     let leadStories = [];
     let otherStories = [];
-    let breakingStories = [];
     let leadIndex = 0;
-    let breakingIndex = 0;
     let featuredReady = false;
-    let breakingReady = false;
     let featuredError;
-    let breakingError;
     let activeFeed = "latest";
     let expanded = false;
     const feeds = {};
@@ -83,18 +79,6 @@
         leadPosition.textContent = `${leadIndex + 1} / ${leadStories.length}`;
     }
 
-    function renderBreaking() {
-        const story = breakingStories[breakingIndex];
-        breakingControls.hidden = breakingStories.length < 2;
-        if (!story) {
-            headline.textContent = breakingError ? "Headlines are temporarily unavailable." : "No breaking headlines.";
-            return;
-        }
-        const link = storyLink(story);
-        link.textContent = story.title;
-        headline.replaceChildren(link);
-    }
-
     function visibleStories() {
         const activeLead = leadStories[leadIndex];
         const nearby = [...leadStories, ...otherStories].filter(story => story.slug !== activeLead?.slug);
@@ -147,11 +131,6 @@
         leadIndex = (leadIndex + step + leadStories.length) % leadStories.length;
         renderStories();
     });
-    bindSteps(breakingControls, step => {
-        breakingIndex = (breakingIndex + step + breakingStories.length) % breakingStories.length;
-        renderBreaking();
-    });
-
     for (const button of feedButtons) {
         button.addEventListener("click", () => {
             activeFeed = button.dataset.feed;
@@ -174,10 +153,7 @@
             if (desktopViewport.matches) renderStories();
         },
         breaking(stories, error) {
-            breakingStories = stories || [];
-            breakingError = error;
-            breakingReady = true;
-            if (desktopViewport.matches) renderBreaking();
+            window.renderBreakingTicker?.(headline, breakingControls, stories, error);
         },
         feed(name, stories, error) {
             feeds[name] = { stories: stories || [], error };
@@ -189,7 +165,6 @@
         if (!event.matches) return;
         if (featuredReady) renderStories();
         else renderUpdates();
-        if (breakingReady) renderBreaking();
     });
     document.body.classList.add("desktop-home-enabled");
 })();

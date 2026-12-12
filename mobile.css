@@ -213,20 +213,24 @@
     }
 
     .mobile-breaking-links {
-        align-items: center;
-        min-width: 0;
+        flex: 1;
         min-height: 42px;
-        scrollbar-width: thin;
-        scroll-snap-type: x proximity;
     }
 
-    .mobile-breaking-links a {
-        flex: 0 0 auto;
-        max-width: 100%;
-        padding: 5px 2px;
+    #mobileBreakingPause {
+        flex: none;
+        min-width: 44px;
+        min-height: 44px;
+        margin-right: -8px;
+        border: 0;
+        background: transparent;
         color: #fff;
-        scroll-snap-align: start;
-        text-decoration: none;
+        font-size: 17px;
+        cursor: pointer;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        #mobileBreakingPause { display: none; }
     }
 
     .mobile-home { padding: 16px var(--news-gutter) 0; }
