@@ -5714,3 +5714,22 @@ body.light-mode
 @media (min-width: 768px) and (max-width: 995px) {
     .desktop-home-enabled #themeToggle .theme-label { display: none; }
 }
+
+
+/* Keep compact story cards readable with long published headlines. */
+:is(.related-grid h3 a, .category-card h3, #latestNewsArticle h3,
+    .desktop-story-card h3, .mobile-feed-card h3, #trendingNewsArticle .mini-title) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+}
+
+.related-grid .card .content p {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+}

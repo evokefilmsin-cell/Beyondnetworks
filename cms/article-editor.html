@@ -102,7 +102,7 @@
 
                 <div class="mb-4">
 
-                    <label class="form-label">
+                    <label class="form-label" for="title">
                         Article Title
                     </label>
 
@@ -110,7 +110,9 @@
                         id="title"
                         type="text"
                         class="form-control"
-                        placeholder="Enter article title">
+                        placeholder="Enter article title"
+                        aria-describedby="articleTitleLimit">
+                    <div id="articleTitleLimit" class="form-text">0 / 150 characters</div>
 
                 </div>
 
@@ -735,7 +737,7 @@
 
 <script src="js/auth.js"></script>
 
-<script src="js/editor.js?v=4"></script>
+<script src="js/editor.js?v=5"></script>
 
 
 </body>
