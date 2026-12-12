@@ -27,8 +27,45 @@ function updateNextArticle() {
     if (!currentArticleLoaded || !story) return;
     const link = document.getElementById("nextArticleLink");
     link.href = `article.html?slug=${encodeURIComponent(story.slug)}`;
-    link.textContent = story.title;
+    document.getElementById("nextArticleTitle").textContent = story.title;
+    const image = document.getElementById("nextArticleImage");
+    const fallback = "images/logo.png";
+    image.onerror = () => {
+        image.onerror = null;
+        image.src = fallback;
+    };
+    image.src = story.featured_image || fallback;
     link.closest("section").hidden = false;
+}
+
+function setupArticleSharing(story) {
+    const address = new URL("article.html", location.href);
+    address.searchParams.set("slug", story.slug || slug);
+    const url = address.href;
+    const encodedUrl = encodeURIComponent(url);
+    const encodedTitle = encodeURIComponent(story.title || "");
+    const shareUrls = {
+        shareFacebook: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`,
+        shareX: `https://x.com/intent/post?url=${encodedUrl}&text=${encodedTitle}`,
+        shareWhatsapp: `https://wa.me/?text=${encodeURIComponent([story.title, url].filter(Boolean).join("\n"))}`,
+        shareTelegram: `https://t.me/share/url?url=${encodedUrl}&text=${encodedTitle}`
+    };
+
+    for (const [id, href] of Object.entries(shareUrls)) {
+        document.getElementById(id).href = href;
+    }
+
+    const status = document.getElementById("articleShareStatus");
+    document.getElementById("copyLink").addEventListener("click", async () => {
+        status.textContent = "";
+        try {
+            await navigator.clipboard.writeText(url);
+            status.textContent = "Link copied";
+        } catch {
+            status.textContent = "Copy the article link from your browser’s address bar.";
+        }
+    });
+    document.getElementById("articleShare").hidden = false;
 }
 
 function loadArticleAd() {
@@ -370,6 +407,7 @@ async function loadArticle() {
     // RELATED STORIES
     // ==================================
 
+    setupArticleSharing(data);
     highlightStorySection(data.category);
     loadArticleAd();
     currentArticleLoaded = true;

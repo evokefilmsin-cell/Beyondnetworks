@@ -10,7 +10,7 @@
 
 <link rel="stylesheet" href="style.css?v=3">
 <link rel="stylesheet" href="mobile.css?v=6">
-<link rel="stylesheet" href="reading.css?v=6">
+<link rel="stylesheet" href="reading.css?v=7">
 <script src="mobile.js?v=6" defer></script>
 
 <link rel="stylesheet" href="shared-ui.css">
@@ -83,17 +83,6 @@
         </figure>
 
 
-        <div class="share-bar">
-
-            <button id="shareFacebook">Facebook</button>
-<button id="shareX">X</button>
-<button id="shareWhatsapp">WhatsApp</button>
-<button id="shareTelegram">Telegram</button>
-<button id="copyLink">Copy Link</button>
-
-        </div>
-
-
         <div
             id="articleContent"
             class="article-content">
@@ -104,6 +93,20 @@
     id="articleTags"
     class="article-tags">
 </div>
+
+        <footer class="article-share" id="articleShare" hidden>
+            <div class="article-share-row">
+                <span class="article-share-label" id="articleShareLabel">Share</span>
+                <div class="article-share-actions" role="group" aria-labelledby="articleShareLabel">
+                    <a id="shareFacebook" target="_blank" rel="noopener noreferrer">Facebook</a>
+                    <a id="shareX" target="_blank" rel="noopener noreferrer">X</a>
+                    <a id="shareWhatsapp" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+                    <a id="shareTelegram" target="_blank" rel="noopener noreferrer">Telegram</a>
+                    <button id="copyLink" type="button">Copy link</button>
+                </div>
+            </div>
+            <p id="articleShareStatus" role="status"></p>
+        </footer>
 
     </article>
 
@@ -162,6 +165,15 @@ BREAKING
 
 </div>
 
+<section class="next-article" aria-labelledby="nextArticleHeading" hidden>
+    <h2 id="nextArticleHeading">Next article</h2>
+    <a id="nextArticleLink">
+        <img id="nextArticleImage" alt="" loading="lazy">
+        <span id="nextArticleTitle"></span>
+    </a>
+    <p class="next-article-swipe">Swipe up to continue</p>
+</section>
+
 <footer class="footer">
 
 <div class="footer-bottom">
@@ -176,18 +188,14 @@ BREAKING
 
 </footer>
 
-<section class="mobile-next-article" aria-labelledby="nextArticleHeading" hidden>
-    <h2 id="nextArticleHeading">Next article</h2>
-    <a id="nextArticleLink"></a>
-    <p>Swipe up to continue</p>
-</section>
+
 
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script src="cms/js/supabase.js"></script>
 
-<script src="cms/js/article.js?v=6"></script>
+<script src="cms/js/article.js?v=7"></script>
 <script src="theme.js?v=2"></script>
 
 </body>
