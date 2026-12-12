@@ -230,9 +230,7 @@
 
     .mobile-section-links a {
         display: flex;
-        justify-content: space-between;
         align-items: center;
-        gap: 6px;
         min-height: 52px;
         margin: 0;
         padding: 8px 10px;
@@ -245,24 +243,12 @@
         text-decoration: none;
     }
 
-    .mobile-section-links a::after {
-        content: "";
-        flex: 0 0 6px;
-        height: 6px;
-        margin-inline-end: 3px;
-        border-block-start: 1px solid currentColor;
-        border-inline-end: 1px solid currentColor;
-        color: var(--news-muted);
-        transform: rotate(45deg);
-    }
-
     .mobile-section-links a[aria-current] {
         border-color: var(--news-red);
         background: var(--news-ticker);
         color: var(--news-red);
     }
 
-    .mobile-section-links a[aria-current]::after { color: inherit; }
     .mobile-search-results { list-style: none; }
 
     .mobile-search form > div {
