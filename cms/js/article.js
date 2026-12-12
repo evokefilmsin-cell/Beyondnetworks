@@ -18,6 +18,46 @@ const params =
 const slug =
     params.get("slug");
 
+let currentArticleLoaded = false;
+let nextRelatedArticle;
+let nextLatestArticle;
+
+function updateNextArticle() {
+    const story = nextRelatedArticle || nextLatestArticle;
+    if (!currentArticleLoaded || !story) return;
+    const link = document.getElementById("nextArticleLink");
+    link.href = `article.html?slug=${encodeURIComponent(story.slug)}`;
+    link.textContent = story.title;
+    link.closest("section").hidden = false;
+}
+
+function enableNextArticleSwipe() {
+    const link = document.getElementById("nextArticleLink");
+    const section = link.closest("section");
+    const mobile = matchMedia("(max-width: 767px)");
+    let start;
+
+    document.addEventListener("touchstart", event => {
+        start = undefined;
+        if (!mobile.matches || section.hidden || event.touches.length !== 1 || document.querySelector("dialog[open]")) return;
+        if (section.getBoundingClientRect().bottom > window.innerHeight + 2) return;
+        const scroller = document.scrollingElement;
+        if (scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight > 4) return;
+        const touch = event.touches[0];
+        start = { x: touch.clientX, y: touch.clientY };
+    }, { passive: true });
+
+    document.addEventListener("touchcancel", () => { start = undefined; }, { passive: true });
+    document.addEventListener("touchend", event => {
+        if (!start || event.touches.length || !mobile.matches) return;
+        const touch = event.changedTouches[0];
+        const vertical = start.y - touch.clientY;
+        const horizontal = Math.abs(start.x - touch.clientX);
+        start = undefined;
+        if (vertical >= 64 && vertical > horizontal * 1.5 && link.href) location.assign(link.href);
+    }, { passive: true });
+}
+
 
 // ======================================
 // PAGE LOAD
@@ -34,6 +74,8 @@ document.addEventListener(
         loadTrendingSidebar();
 
         loadLatestSidebar();
+
+        enableNextArticleSwipe();
 
     }
 );
@@ -305,6 +347,8 @@ async function loadArticle() {
     // RELATED STORIES
     // ==================================
 
+    currentArticleLoaded = true;
+    updateNextArticle();
     loadRelatedStories(
         data.category,
         data.id
@@ -917,7 +961,7 @@ async function loadTrendingSidebar() {
 async function loadLatestSidebar() {
     const row = document.getElementById("latestNewsArticle");
     const { data, error } = await supabaseClient.from("articles")
-        .select("slug, title, category, featured_image")
+        .select("slug, title, category, featured_image, is_video")
         .eq("status", "Published")
         .order("publish_date", { ascending: false })
         .limit(8);
@@ -926,6 +970,9 @@ async function loadLatestSidebar() {
         row.textContent = error ? "Latest stories temporarily unavailable." : "No latest stories.";
         return;
     }
+
+    nextLatestArticle = data.find(story => story.slug && story.slug !== slug && !story.is_video);
+    updateNextArticle();
 
     const cards = data.map(story => {
         const link = document.createElement("a");
@@ -1062,6 +1109,8 @@ async function loadRelatedStories(
     }
 
 
+    nextRelatedArticle = data?.find(story => story.slug && story.slug !== slug && !story.is_video);
+    updateNextArticle();
     related.closest("section").hidden = !data?.length;
     related.innerHTML =
         "";
