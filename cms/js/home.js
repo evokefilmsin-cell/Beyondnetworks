@@ -37,6 +37,8 @@ async function loadFeaturedStory() {
 
     if (error) {
 
+        renderMobileHome(null, [], error);
+
         console.error(
             "Hero Stories Error:",
             error
@@ -48,6 +50,8 @@ async function loadFeaturedStory() {
 
 
     if (!data || data.length === 0) {
+
+        renderMobileHome(null, []);
 
         console.log(
             "No published stories found"
@@ -100,6 +104,8 @@ async function loadFeaturedStory() {
     // ==================================
     // BUILD HERO SLIDES
     // ==================================
+
+    renderMobileHome(heroStories[0], data);
 
     const heroSlides =
         document.getElementById(
@@ -690,6 +696,8 @@ async function loadBreakingNews() {
         .eq("status", "Published")
         .eq("is_breaking", true)
         .order("publish_date", { ascending: false });
+
+    renderMobileBreaking(data, error);
 
     if (error) {
 
