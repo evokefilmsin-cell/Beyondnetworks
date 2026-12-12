@@ -30,7 +30,10 @@ mobileChrome.innerHTML = `
     <header class="mobile-header">
         <button type="button" data-panel="sections" aria-label="Open sections" aria-controls="mobilePanel" aria-haspopup="dialog">${mobileIcon("menu")}</button>
         <a class="mobile-brand" href="index.html"></a>
-        <button type="button" data-panel="search" aria-label="Search news" aria-controls="mobilePanel" aria-haspopup="dialog">${mobileIcon("search")}</button>
+        <div class="mobile-header-actions">
+            <button type="button" data-panel="search" aria-label="Search news" aria-controls="mobilePanel" aria-haspopup="dialog">${mobileIcon("search")}</button>
+            <button type="button" data-theme-toggle aria-label="Light mode"></button>
+        </div>
     </header>
     <nav class="mobile-categories" aria-label="News categories"></nav>
     <nav class="mobile-bottom" aria-label="Main navigation">
@@ -41,7 +44,7 @@ mobileChrome.innerHTML = `
     </nav>
     <dialog class="mobile-panel" id="mobilePanel" aria-labelledby="mobilePanelTitle">
         <div class="mobile-panel-heading">
-            <h2 id="mobilePanelTitle"></h2>
+            <h2 id="mobilePanelTitle" tabindex="-1"></h2>
             <form method="dialog"><button aria-label="Close dialog">×</button></form>
         </div>
         <nav class="mobile-section-links" aria-label="All sections"></nav>
@@ -90,11 +93,13 @@ const searchResults = search.querySelector(".mobile-search-results");
 let searchVersion = 0;
 
 function openNewsPanel(searching) {
-    mobilePanel.querySelector("h2").textContent = searching ? "Search" : "Sections";
+    const heading = mobilePanel.querySelector("h2");
+    heading.textContent = searching ? "Search" : "Sections";
+    mobilePanel.classList.toggle("mobile-sections-panel", !searching);
     sections.hidden = searching;
     search.hidden = !searching;
     mobilePanel.showModal();
-    if (searching) searchInput.focus();
+    (searching ? searchInput : heading).focus();
 }
 
 for (const button of mobileChrome.querySelectorAll("[data-panel]")) {

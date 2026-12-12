@@ -268,20 +268,28 @@ function createSlug(text) {
 // TITLE → SLUG
 // ======================================
 
-if (title) {
+const articleTitleLimit = 150;
+const titleSegmenter = typeof Intl.Segmenter === "function" ?
+    new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null;
 
-    title.addEventListener(
-        "keyup",
-        () => {
-
-            slug.value =
-                createSlug(title.value);
-
-        }
-    );
-
+function validateArticleTitle() {
+    const value = title.value;
+    const count = titleSegmenter ? [...titleSegmenter.segment(value)].length : Array.from(value).length;
+    const overLimit = count > articleTitleLimit;
+    const message = overLimit ? `Shorten the title to ${articleTitleLimit} characters or fewer.` : "";
+    const hint = document.getElementById("articleTitleLimit");
+    hint.textContent = `${count} / ${articleTitleLimit} characters${message ? ". " + message : ""}`;
+    hint.classList.toggle("text-danger", overLimit);
+    title.setCustomValidity(message);
+    return !overLimit;
 }
 
+if (title) {
+    title.addEventListener("input", () => {
+        slug.value = createSlug(title.value);
+        validateArticleTitle();
+    });
+}
 
 // ======================================
 // MEDIA LIBRARY
@@ -721,6 +729,7 @@ async function loadArticle(id) {
 
     title.value =
         data.title || "";
+    validateArticleTitle();
 
 
     slug.value =
@@ -999,6 +1008,10 @@ async function applyEditorPermissions() {
 // ======================================
 
 async function saveArticle(status) {
+    if (!validateArticleTitle()) {
+        title.reportValidity();
+        return;
+    }
 
 
     // ----------------------------------
