@@ -214,9 +214,11 @@ async function loadArticle() {
 
     if (
         articleUpdated &&
-        data.updated_at
+        data.updated_at &&
+        new Date(data.updated_at).getTime() !== new Date(data.publish_date).getTime()
     ) {
 
+        articleUpdated.hidden = false;
         articleUpdated.textContent =
             "Last Updated: " +
             new Date(
@@ -260,40 +262,17 @@ async function loadArticle() {
         );
 
 
-    if (image) {
-
-        if (data.featured_image) {
-
-            image.src =
-                data.featured_image;
-
+    if (image && data.featured_image) {
+        const cover = image.closest("figure");
+        const caption = document.getElementById("imageCaption");
+        if (data.image_caption && caption) {
+            caption.textContent = data.image_caption;
+            caption.hidden = false;
         }
-
-        image.alt =
-            data.title ||
-            "Beyond Networks";
-
+        image.addEventListener("error", () => { cover.hidden = true; }, { once: true });
+        image.src = data.featured_image;
+        cover.hidden = false;
     }
-
-
-    // ==================================
-    // IMAGE CAPTION
-    // ==================================
-
-    const imageCaption =
-        document.getElementById(
-            "imageCaption"
-        );
-
-
-    if (imageCaption) {
-
-        imageCaption.textContent =
-            data.title ||
-            "Featured Image";
-
-    }
-
 
     // ==================================
     // ARTICLE CONTENT
@@ -1096,6 +1075,7 @@ async function loadRelatedStories(
     }
 
 
+    related.closest("section").hidden = !data?.length;
     related.innerHTML =
         "";
 

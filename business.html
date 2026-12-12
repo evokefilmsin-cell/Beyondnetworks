@@ -10,6 +10,7 @@
 
     <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="mobile.css">
+<link rel="stylesheet" href="reading.css">
 <script src="mobile.js" defer></script>
 
     <!-- Supabase -->
@@ -19,13 +20,13 @@
     <script src="cms/js/supabase.js"></script>
 
     <!-- Category loader -->
-    <script src="cms/js/category.js" defer></script>
+    <script src="cms/js/category.js?v=2" defer></script>
      <!-- theme loader -->
     <script src="theme.js"></script>
 
 </head>
 
-<body>
+<body class="reading-category">
 
 
 <!-- ========================= -->
@@ -97,13 +98,40 @@
     <!-- TOP STORIES -->
     <!-- ========================= -->
 
-    <aside class="top-stories">
+
+
+</section>
+
+
+
+<!-- ========================================= -->
+<!-- LATEST -->
+<!-- ========================================= -->
+
+<section id="category-latest" class="category-section">
+
+    <div class="section-heading">
+
+        <h2>Latest in Business</h2>
+
+    </div>
+
+
+    <div
+        class="category-grid"
+        id="latestBusiness">
+
+    </div>
+
+</section>
+
+    <aside class="top-stories category-stories">
 
         <div class="top-stories-header">
 
             <h2>Top Stories</h2>
 
-            <a href="#">View All →</a>
+            <a href="#category-latest">Latest stories →</a>
 
         </div>
 
@@ -118,33 +146,6 @@
 
     </aside>
 
-</section>
-
-
-
-<!-- ========================================= -->
-<!-- LATEST -->
-<!-- ========================================= -->
-
-<section class="category-section">
-
-    <div class="section-heading">
-
-        <h2>Latest</h2>
-
-        <a href="#">View All →</a>
-
-    </div>
-
-
-    <div
-        class="category-grid"
-        id="latestBusiness">
-
-    </div>
-
-</section>
-
 
 
 <!-- ========================================= -->
@@ -156,8 +157,6 @@
     <div class="section-heading">
 
         <h2>Opinion</h2>
-
-        <a href="#">View All →</a>
 
     </div>
 
@@ -182,7 +181,7 @@
 
         <h2>Videos</h2>
 
-        <a href="#">View All →</a>
+        <a href="videos.html">Browse videos →</a>
 
     </div>
 
@@ -229,8 +228,6 @@
     <div class="section-heading">
 
         <h2>Editor's Picks</h2>
-
-        <a href="#">View All →</a>
 
     </div>
 

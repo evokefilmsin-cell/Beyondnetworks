@@ -18,11 +18,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     loadBreakingNews();
 
-    loadFeaturedStory();
+    loadFeaturedStory().then(loadLatest);
 
     loadTopStories();
-
-    loadLatest();
 
     loadOpinion();
 
@@ -96,92 +94,59 @@ async function loadBreakingNews(){
 // FEATURED STORY
 // ======================================
 
-async function loadFeaturedStory(){
-
-    const { data, error } = await supabaseClient
-
-        .from("articles")
-
-        .select("*")
-
-        .eq("status","Published")
-
-        .eq("category",category)
-
-        .eq("is_featured",true)
-
-        .order("publish_date",{ascending:false})
-
-        .limit(1)
-
-        .single();
-
-
-    if(error){
-
-        console.error("Featured Story Error:", error);
-
-        return;
-
-    }
-
-
-    // Automatically find correct container
-    // Politics → featuredPolitics
-    // Business → featuredBusiness
-    // Technology → featuredTechnology
-    // Sports → featuredSports
-    // Entertainment → featuredEntertainment
-
-    const container =
-        document.getElementById(
-            "featured" + category
-        );
-
-
-    if(!container){
-
-        console.error(
-            "Featured container not found:",
-            "featured" + category
-        );
-
-        return;
-
-    }
-
-
-    container.innerHTML = `
-
-        <img
-            src="${data.featured_image}"
-            alt="${data.title}"
-        >
-
-        <div class="featured-content">
-
-            <span>
-                ${data.category}
-            </span>
-
-            <h1>
-                ${data.title}
-            </h1>
-
-            <p>
-                ${data.summary || ""}
-            </p>
-
-            <a href="article.html?slug=${data.slug}">
-                Read Story →
-            </a>
-
-        </div>
-
-    `;
-
+function categoryImage(story) {
+    const image = document.createElement("img");
+    image.src = story.featured_image || "images/logo.png";
+    image.alt = "";
+    image.addEventListener("error", () => { image.src = "images/logo.png"; }, { once: true });
+    return image;
 }
 
+function categoryStoryLink(story) {
+    const link = document.createElement("a");
+    const page = story.is_video && story.video_url ? "video.html" : "article.html";
+    link.href = `${page}?slug=${encodeURIComponent(story.slug)}`;
+    return link;
+}
+
+async function loadFeaturedStory() {
+    const container = document.getElementById("featured" + category);
+    const { data, error } = await supabaseClient.from("articles")
+        .select("slug, title, summary, category, featured_image, is_video, video_url")
+        .eq("status", "Published")
+        .eq("category", category)
+        .order("is_featured", { ascending: false, nullsFirst: false })
+        .order("publish_date", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+    const copy = document.createElement("div");
+    copy.className = "featured-content";
+    const title = document.createElement("h1");
+    if (!data || error) {
+        title.textContent = category;
+        const status = document.createElement("p");
+        status.textContent = error ? "Featured story temporarily unavailable." : "No stories have been published in this category yet.";
+        copy.append(title, status);
+        container.replaceChildren(copy);
+        return;
+    }
+
+    const label = document.createElement("span");
+    label.textContent = category;
+    title.textContent = data.title;
+    copy.append(label, title);
+    if (data.summary) {
+        const summary = document.createElement("p");
+        summary.textContent = data.summary;
+        copy.append(summary);
+    }
+    const action = categoryStoryLink(data);
+    action.textContent = data.is_video && data.video_url ? "Watch video →" : "Read story →";
+    copy.append(action);
+    container.replaceChildren(categoryImage(data), copy);
+    return data.slug;
+}
 
 // ======================================
 // TOP STORIES
@@ -358,143 +323,49 @@ async function loadTopStories(){
 // REUSABLE SECTION LOADER
 // ======================================
 
-async function loadSection(
-    targetId,
-    filters = {},
-    limit = 4
-){
+async function loadSection(targetId, filters = {}, limit = 4, excludeSlug) {
+    const container = document.getElementById(targetId);
+    let query = supabaseClient.from("articles")
+        .select("slug, title, summary, category, featured_image, is_video, video_url")
+        .eq("status", "Published")
+        .eq("category", category);
 
-    let query = supabaseClient
+    for (const [key, value] of Object.entries(filters)) query = query.eq(key, value);
+    if (excludeSlug) query = query.neq("slug", excludeSlug);
 
-        .from("articles")
+    const { data, error } = await query.order("publish_date", { ascending: false }).limit(limit);
+    const isLatest = targetId === "latest" + category;
+    if (error || !data?.length) {
+        if (!isLatest) container.closest("section").hidden = true;
+        else container.textContent = error ? "Latest stories temporarily unavailable." : "No additional stories yet.";
+        return;
+    }
 
-        .select("*")
-
-        .eq("status","Published")
-
-        .eq("category",category);
-
-
-    // Apply additional filters
-
-    Object.entries(filters).forEach(
-        ([key,value]) => {
-
-            query =
-                query.eq(key,value);
-
+    for (const story of data) {
+        const link = categoryStoryLink(story);
+        link.className = "category-card";
+        const image = categoryImage(story);
+        image.loading = "lazy";
+        const content = document.createElement("div");
+        content.className = "content";
+        const label = document.createElement("span");
+        label.textContent = story.category;
+        const title = document.createElement("h3");
+        title.textContent = story.title;
+        content.append(label, title);
+        if (story.summary) {
+            const summary = document.createElement("p");
+            summary.textContent = story.summary;
+            content.append(summary);
         }
-    );
-
-
-    const { data, error } =
-        await query
-
-            .order(
-                "publish_date",
-                {
-                    ascending:false
-                }
-            )
-
-            .limit(limit);
-
-
-    if(error){
-
-        console.error(
-            `${targetId} Error:`,
-            error
-        );
-
-        return;
-
+        link.append(image, content);
+        container.append(link);
     }
-
-
-    const container =
-        document.getElementById(targetId);
-
-
-    if(!container){
-
-        console.warn(
-            "Container not found:",
-            targetId
-        );
-
-        return;
-
-    }
-
-
-    container.innerHTML = "";
-
-
-    if(!data || data.length === 0){
-
-        return;
-
-    }
-
-
-    data.forEach(article => {
-
-        container.innerHTML += `
-
-            <a
-                href="article.html?slug=${article.slug}"
-                class="category-card"
-            >
-
-                <img
-                    src="${article.featured_image}"
-                    alt="${article.title}"
-                >
-
-                <div class="content">
-
-                    <span>
-                        ${article.category}
-                    </span>
-
-                    <h3>
-                        ${article.title}
-                    </h3>
-
-                    <p>
-                        ${article.summary || ""}
-                    </p>
-
-                </div>
-
-            </a>
-
-        `;
-
-    });
-
 }
 
-
-// ======================================
-// LATEST
-// ======================================
-
-function loadLatest(){
-
-    loadSection(
-
-        "latest" + category,
-
-        {},
-
-        4
-
-    );
-
+function loadLatest(featuredSlug) {
+    return loadSection("latest" + category, {}, 8, featuredSlug);
 }
-
 
 // ======================================
 // OPINION
