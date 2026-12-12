@@ -10,11 +10,12 @@
 
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="mobile.css">
+<link rel="stylesheet" href="reading.css?v=4">
 <script src="mobile.js" defer></script>
 
 </head>
 
-<body>
+<body class="reading-article">
 
 <header class="topbar">
 
@@ -42,39 +43,9 @@
 </header>
 
 
-
-<!-- BREAKING TICKER -->
-
-<div class="breaking-news">
-
-<div class="breaking-label">
-BREAKING
-</div>
-
-<div id="breakingTicker"></div>
-
-</div>
-
-
-
 <main class="article-page">
 
-    <!-- LEFT COLUMN -->
-    <aside class="article-left">
-
-        <div class="latest-box">
-            <h2>Latest News</h2>
-
-            <div id="latestNewsArticle">
-                Loading...
-            </div>
-
-        </div>
-
-    </aside>
-
-
-    <!-- MAIN ARTICLE -->
+<!-- MAIN ARTICLE -->
 
     <article class="article-main">
 
@@ -92,19 +63,11 @@ BREAKING
         Beyond News Digital
     </span>
 
-    <span>•</span>
-
     <span id="articleDate">
         Loading...
     </span>
 
-    <span>•</span>
-
-    <span id="articleUpdated">
-        Last Updated: Loading...
-    </span>
-
-    <span>•</span>
+    <span id="articleUpdated" hidden></span>
 
     <span id="articleReadTime">
         5 min read
@@ -113,15 +76,10 @@ BREAKING
 </div>
 
 
-        <img
-    id="articleImage"
-    class="article-image"
-    src=""
-    alt="Article Image">
-
-        <p class="image-caption" id="imageCaption">
-            Featured Image
-        </p>
+        <figure class="reading-cover" hidden>
+            <img id="articleImage" class="article-image" alt="">
+            <figcaption class="image-caption" id="imageCaption" hidden></figcaption>
+        </figure>
 
 
         <div class="share-bar">
@@ -149,15 +107,13 @@ BREAKING
     </article>
 
 
-    <!-- RIGHT COLUMN -->
-
     <aside class="article-right">
 
         <div class="trending-box">
 
-            <h2>Trending Now</h2>
+            <h2 id="articleTrendingHeading">Trending Now</h2>
 
-            <div id="trendingNewsArticle">
+            <div id="trendingNewsArticle" tabindex="0" role="region" aria-labelledby="articleTrendingHeading">
 
                 Loading...
 
@@ -166,12 +122,10 @@ BREAKING
         </div>
 
     </aside>
-
 </main>
 
 
-
-<section class="related-section">
+<section class="related-section" hidden>
 
 <h2>Related Stories</h2>
 
@@ -184,6 +138,25 @@ class="related-grid">
 </section>
 
 
+<section class="reading-latest" aria-labelledby="latestNewsHeading">
+    <div class="reading-latest-heading">
+        <h2 id="latestNewsHeading">Latest News</h2>
+        <button id="latestNewsPause" type="button" aria-controls="latestNewsArticle" hidden>Pause</button>
+    </div>
+    <div id="latestNewsArticle" tabindex="0" role="region" aria-labelledby="latestNewsHeading">Loading…</div>
+</section>
+
+<!-- BREAKING TICKER -->
+
+<div class="breaking-news">
+
+<div class="breaking-label">
+BREAKING
+</div>
+
+<div id="breakingTicker"></div>
+
+</div>
 
 <footer class="footer">
 
@@ -200,12 +173,11 @@ class="related-grid">
 </footer>
 
 
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script src="cms/js/supabase.js"></script>
 
-<script src="cms/js/article.js"></script>
+<script src="cms/js/article.js?v=3"></script>
 <script src="theme.js"></script>
 
 </body>

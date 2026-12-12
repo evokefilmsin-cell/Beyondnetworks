@@ -9,16 +9,17 @@
 
     <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="mobile.css">
+<link rel="stylesheet" href="reading.css">
 <script src="mobile.js" defer></script>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="cms/js/supabase.js"></script>
-    <script src="cms/js/category.js" defer></script>
+    <script src="cms/js/category.js?v=2" defer></script>
     <script src="theme.js"></script>
 
 </head>
 
-<body>
+<body class="reading-category">
 
 <!-- ========================= -->
 <!-- HEADER -->
@@ -65,40 +66,17 @@
         </div>
 
     </div>
-
-    <!-- TOP STORIES -->
-
-    <aside class="top-stories">
-
-        <div class="top-stories-header">
-
-            <h2>Top Stories</h2>
-
-            <a href="#">View All →</a>
-
-        </div>
-
-       <div id="topStories">
-
-    Loading...
-
-</div>
-
-    </aside>
-
 </section>
 
 <!-- ========================================= -->
 <!-- LATEST -->
 <!-- ========================================= -->
 
-<section class="category-section">
+<section id="category-latest" class="category-section">
 
     <div class="section-heading">
 
-        <h2>Latest</h2>
-
-        <a href="#">View All →</a>
+        <h2>Latest in Politics</h2>
 
     </div>
 
@@ -110,6 +88,24 @@
 
 </section>
 
+    <aside class="top-stories category-stories">
+
+        <div class="top-stories-header">
+
+            <h2>Top Stories</h2>
+
+            <a href="#category-latest">Latest stories →</a>
+
+        </div>
+
+       <div id="topStories">
+
+    Loading...
+
+</div>
+
+    </aside>
+
 <!-- ========================================= -->
 <!-- OPINION -->
 <!-- ========================================= -->
@@ -119,8 +115,6 @@
     <div class="section-heading">
 
         <h2>Opinion</h2>
-
-        <a href="#">View All →</a>
 
     </div>
 
@@ -142,7 +136,7 @@
 
         <h2>Videos</h2>
 
-        <a href="#">View All →</a>
+        <a href="videos.html">Browse videos →</a>
 
     </div>
 
@@ -182,8 +176,6 @@
     <div class="section-heading">
 
         <h2>Editor's Picks</h2>
-
-        <a href="#">View All →</a>
 
     </div>
 
