@@ -30,7 +30,10 @@ mobileChrome.innerHTML = `
     <header class="mobile-header">
         <button type="button" data-panel="sections" aria-label="Open sections" aria-controls="mobilePanel" aria-haspopup="dialog">${mobileIcon("menu")}</button>
         <a class="mobile-brand" href="index.html"></a>
-        <button type="button" data-panel="search" aria-label="Search news" aria-controls="mobilePanel" aria-haspopup="dialog">${mobileIcon("search")}</button>
+        <div class="mobile-header-actions">
+            <button type="button" data-panel="search" aria-label="Search news" aria-controls="mobilePanel" aria-haspopup="dialog">${mobileIcon("search")}</button>
+            <button type="button" data-theme-toggle aria-label="Light mode"></button>
+        </div>
     </header>
     <nav class="mobile-categories" aria-label="News categories"></nav>
     <nav class="mobile-bottom" aria-label="Main navigation">

@@ -5682,3 +5682,35 @@ body.light-mode
     }
 
 }
+
+/* Text labels and a visible focus state for the desktop theme switch. */
+@media (min-width: 768px) {
+    #themeToggle[role="switch"],
+    .desktop-home-enabled .desktop-header-actions #themeToggle[role="switch"] {
+        width: auto;
+        min-width: 42px;
+        min-height: 42px;
+        height: 42px;
+        gap: 7px;
+        padding-inline: 11px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 700;
+    }
+
+    #themeToggle[role="switch"] svg { flex: none; }
+
+    #themeToggle[role="switch"]:hover {
+        transform: none;
+        border-color: currentColor;
+    }
+
+    #themeToggle[role="switch"]:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 3px;
+    }
+}
+
+@media (min-width: 768px) and (max-width: 995px) {
+    .desktop-home-enabled #themeToggle .theme-label { display: none; }
+}
