@@ -1,61 +1,22 @@
-console.log("theme.js loaded");
-
 document.addEventListener("DOMContentLoaded", () => {
-
-    const themeButton =
-        document.getElementById("themeToggle");
-
+    const themeButton = document.getElementById("themeToggle");
     if (!themeButton) return;
 
+    const mobile = matchMedia("(max-width: 767px)");
+    let prefersLight = localStorage.getItem("theme") === "light";
 
-    // Check saved theme
-    const savedTheme =
-        localStorage.getItem("theme");
-
-
-    if (savedTheme === "light") {
-
-        document.body.classList.add("light-mode");
-
-        themeButton.textContent = "🌙";
-
-    } else {
-
-        themeButton.textContent = "☀️";
-
+    function applyTheme() {
+        const mobileNews = mobile.matches && document.body.classList.contains("mobile-news-enabled");
+        document.body.classList.toggle("light-mode", prefersLight && !mobileNews);
+        themeButton.textContent = prefersLight ? "🌙" : "☀️";
     }
 
+    applyTheme();
+    mobile.addEventListener("change", applyTheme);
 
-    // Toggle theme
     themeButton.addEventListener("click", () => {
-
-        document.body.classList.toggle("light-mode");
-
-
-        const isLight =
-            document.body.classList.contains("light-mode");
-
-
-        if (isLight) {
-
-            localStorage.setItem(
-                "theme",
-                "light"
-            );
-
-            themeButton.textContent = "🌙";
-
-        } else {
-
-            localStorage.setItem(
-                "theme",
-                "dark"
-            );
-
-            themeButton.textContent = "☀️";
-
-        }
-
+        prefersLight = !prefersLight;
+        localStorage.setItem("theme", prefersLight ? "light" : "dark");
+        applyTheme();
     });
-
 });

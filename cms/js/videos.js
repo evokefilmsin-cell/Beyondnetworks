@@ -179,7 +179,7 @@ async function loadFeaturedVideo() {
 // PLAY VIDEO IN FEATURED PLAYER
 // ======================================
 
-function showVideo(video) {
+function showVideo(video, selected = false) {
 
     const container =
         document.getElementById("featuredVideo");
@@ -234,6 +234,10 @@ function showVideo(video) {
         </div>
 
     `;
+
+    if (selected && window.matchMedia("(max-width: 767px)").matches) {
+        container.scrollIntoView();
+    }
 
 }
 
@@ -436,7 +440,7 @@ function renderVideos(container, videos) {
 
             <div
                 class="video-card"
-                onclick='showVideo(${JSON.stringify(video)})'
+                onclick='showVideo(${JSON.stringify(video)}, true)'
             >
 
                 <div class="video-card-image">
