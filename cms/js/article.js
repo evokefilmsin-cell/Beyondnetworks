@@ -370,6 +370,7 @@ async function loadArticle() {
     // RELATED STORIES
     // ==================================
 
+    highlightStorySection(data.category);
     loadArticleAd();
     currentArticleLoaded = true;
     updateNextArticle();
@@ -985,7 +986,7 @@ async function loadTrendingSidebar() {
 async function loadLatestSidebar() {
     const row = document.getElementById("latestNewsArticle");
     const { data, error } = await supabaseClient.from("articles")
-        .select("slug, title, category, featured_image, is_video")
+        .select("slug, title, category, featured_image, is_video, publish_date")
         .eq("status", "Published")
         .order("publish_date", { ascending: false })
         .limit(8);
@@ -1014,6 +1015,8 @@ async function loadLatestSidebar() {
         const title = document.createElement("h3");
         title.textContent = story.title;
         copy.append(category, title);
+        const date = storyCardDate(story.publish_date);
+        if (date) copy.append(date);
         link.append(image, copy);
         return link;
     });
@@ -1171,6 +1174,7 @@ async function loadRelatedStories(
                         <p>
                             ${article.summary || ""}
                         </p>
+                        ${storyCardDate(article.publish_date)?.outerHTML || ""}
 
                     </div>
 

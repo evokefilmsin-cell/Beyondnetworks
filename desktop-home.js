@@ -50,7 +50,10 @@
 
     function storyCard(story) {
         const link = storyLink(story, "desktop-story-card");
-        link.append(storyImage(story), storyCopy(story, "h3"));
+        const copy = storyCopy(story, "h3");
+        const date = storyCardDate(story.publish_date);
+        if (date) copy.append(date);
+        link.append(storyImage(story), copy);
         return link;
     }
 

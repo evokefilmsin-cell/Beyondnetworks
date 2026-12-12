@@ -56,70 +56,6 @@
     .desktop-home-enabled > .breaking-bar { display: none; }
     .desktop-home-enabled > .hero-layout { display: none !important; }
 
-    .desktop-home-enabled .topbar {
-        flex-direction: row;
-        min-height: 86px;
-        height: auto;
-        gap: clamp(12px, 2vw, 28px);
-        padding: 0 var(--desktop-gutter);
-        border-color: var(--desktop-edge);
-    }
-
-    .desktop-home-enabled .topbar .logo {
-        flex: 0 1 clamp(120px, 14vw, 200px);
-        height: 63px;
-    }
-
-    .desktop-home-enabled .topbar > nav {
-        display: flex;
-        flex-wrap: nowrap;
-        align-items: stretch;
-        justify-content: center;
-        gap: clamp(8px, 1.75vw, 28px);
-    }
-
-    .desktop-home-enabled .topbar > nav a {
-        display: grid;
-        place-items: center;
-        min-height: 86px;
-        margin: 0;
-        border-bottom: 3px solid transparent;
-        color: var(--desktop-muted);
-        font-size: clamp(12px, 1.05vw, 15px);
-        font-weight: 700;
-    }
-
-    .desktop-home-enabled .topbar > nav a[aria-current],
-    .desktop-home-enabled .topbar > nav a:hover {
-        color: var(--desktop-ink);
-        border-color: var(--desktop-accent);
-    }
-
-    .desktop-header-actions {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-    }
-
-    .desktop-home-enabled .desktop-header-actions button {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 7px;
-        min-width: 40px;
-        height: 40px;
-        margin: 0;
-        padding: 0 10px;
-        border: 1px solid var(--desktop-edge);
-        border-radius: 7px;
-        background: transparent;
-        color: var(--desktop-ink);
-        font-size: 13px;
-        cursor: pointer;
-    }
-
-    #desktopSearch svg { flex: none; }
-
     .desktop-home-wrap {
         width: calc(100% - 2 * var(--desktop-gutter));
         max-width: 1392px;
@@ -169,8 +105,7 @@
     }
 
     .desktop-controls[hidden],
-    .desktop-home [hidden],
-    .desktop-home-enabled .topbar .mobile-panel [hidden] { display: none; }
+    .desktop-home [hidden] { display: none; }
 
     .desktop-controls button {
         width: 34px;
@@ -377,80 +312,15 @@
         font-size: 13px;
     }
 
-    .desktop-home-enabled :is(.desktop-home, .desktop-breaking, .topbar) :focus-visible {
+    .desktop-home-enabled :is(.desktop-home, .desktop-breaking) :focus-visible {
         outline: 2px solid var(--desktop-accent);
         outline-offset: -2px;
     }
 
-    .desktop-home-enabled .topbar .mobile-panel {
-        position: fixed;
-        inset: 0;
-        width: min(480px, 90vw);
-        max-height: 82dvh;
-        margin: auto;
-        padding: 18px;
-        border: 1px solid var(--desktop-edge);
-        border-radius: 12px;
-        color: var(--desktop-ink);
-        background: var(--desktop-panel);
-    }
 
-    .desktop-home-enabled .topbar .mobile-panel::backdrop { background: rgb(0 0 0 / 70%); }
-
-    .desktop-home-enabled .topbar .mobile-panel-heading {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 12px;
-        margin-bottom: 10px;
-    }
-
-    .desktop-home-enabled .topbar .mobile-panel button {
-        min-height: 38px;
-        padding: 0 12px;
-        border: 1px solid var(--desktop-edge);
-        border-radius: 5px;
-        background: transparent;
-        color: inherit;
-        font: inherit;
-        cursor: pointer;
-    }
-
-    .desktop-home-enabled .topbar .mobile-search form > div {
-        display: flex;
-        gap: 8px;
-        margin: 8px 0;
-    }
-
-    .desktop-home-enabled .topbar .mobile-search input {
-        min-width: 0;
-        flex: 1;
-        padding: 8px;
-        border: 1px solid var(--desktop-edge);
-        border-radius: 5px;
-        background: transparent;
-        color: inherit;
-        font: inherit;
-    }
-
-    .desktop-home-enabled .topbar .mobile-search-results { list-style: none; }
-    .desktop-home-enabled .topbar .mobile-search-results a {
-        display: block;
-        padding: 9px 0;
-        border-bottom: 1px solid var(--desktop-edge);
-        color: inherit;
-    }
 }
 
 @media (min-width: 768px) and (max-width: 995px) {
-    #desktopSearch span {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-    }
-
     .desktop-news-grid { gap: 16px; }
     .desktop-story-card > div { padding-inline: 8px; }
 }

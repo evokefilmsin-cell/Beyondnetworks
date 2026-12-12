@@ -112,7 +112,7 @@ function categoryStoryLink(story) {
 async function loadFeaturedStory() {
     const container = document.getElementById("featured" + category);
     const { data, error } = await supabaseClient.from("articles")
-        .select("slug, title, summary, category, featured_image, is_video, video_url")
+        .select("slug, title, summary, category, featured_image, is_video, video_url, publish_date")
         .eq("status", "Published")
         .eq("category", category)
         .order("is_featured", { ascending: false, nullsFirst: false })
@@ -326,7 +326,7 @@ async function loadTopStories(){
 async function loadSection(targetId, filters = {}, limit = 4, excludeSlug) {
     const container = document.getElementById(targetId);
     let query = supabaseClient.from("articles")
-        .select("slug, title, summary, category, featured_image, is_video, video_url")
+        .select("slug, title, summary, category, featured_image, is_video, video_url, publish_date")
         .eq("status", "Published")
         .eq("category", category);
 
@@ -346,6 +346,16 @@ async function loadSection(targetId, filters = {}, limit = 4, excludeSlug) {
         link.className = "category-card";
         const image = categoryImage(story);
         image.loading = "lazy";
+        const media = document.createElement("div");
+        media.className = "story-card-media";
+        media.append(image);
+        if (story.is_video && story.video_url) {
+            const play = document.createElement("span");
+            play.className = "story-card-play";
+            play.setAttribute("aria-hidden", "true");
+            play.textContent = "▶";
+            media.append(play);
+        }
         const content = document.createElement("div");
         content.className = "content";
         const label = document.createElement("span");
@@ -358,7 +368,9 @@ async function loadSection(targetId, filters = {}, limit = 4, excludeSlug) {
             summary.textContent = story.summary;
             content.append(summary);
         }
-        link.append(image, content);
+        const date = storyCardDate(story.publish_date);
+        if (date) content.append(date);
+        link.append(media, content);
         container.append(link);
     }
 }
