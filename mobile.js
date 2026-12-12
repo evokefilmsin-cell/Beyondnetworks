@@ -13,6 +13,16 @@ function mobileIcon(name) {
         stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${mobileIcons[name]}</svg>`;
 }
 
+function storyCardDate(value) {
+    const date = new Date(value);
+    if (!value || Number.isNaN(date.getTime())) return null;
+    const time = document.createElement("time");
+    time.className = "story-card-date";
+    time.dateTime = date.toISOString();
+    time.textContent = date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+    return time;
+}
+
 function mobileStoryLink(story, video = false) {
     const link = document.createElement("a");
     link.href = `${video ? "video" : "article"}.html?slug=${encodeURIComponent(story.slug)}`;
@@ -62,29 +72,49 @@ const logo = desktopHeader.querySelector(".logo img").cloneNode();
 logo.alt = "Beyond Networks home";
 mobileChrome.querySelector(".mobile-brand").append(logo);
 
-for (const link of desktopHeader.querySelectorAll("nav a")) {
-    const categoryLink = link.cloneNode(true);
-    if (categoryLink.getAttribute("href") === currentPage ||
-        (onWatch && categoryLink.getAttribute("href") === "videos.html")) {
-        categoryLink.setAttribute("aria-current", "page");
+const desktopNav = desktopHeader.querySelector("nav");
+desktopNav.setAttribute("aria-label", "News categories");
+const desktopBrand = document.createElement("a");
+desktopBrand.className = "logo";
+desktopBrand.href = "index.html";
+desktopBrand.setAttribute("aria-label", "Beyond Networks home");
+const existingBrand = desktopHeader.querySelector(".logo");
+desktopBrand.append(existingBrand.querySelector("img"));
+existingBrand.replaceWith(desktopBrand);
+
+const desktopActions = document.createElement("div");
+desktopActions.className = "desktop-header-actions";
+const desktopSearch = document.createElement("button");
+desktopSearch.id = "desktopSearch";
+desktopSearch.type = "button";
+desktopSearch.setAttribute("aria-haspopup", "dialog");
+desktopSearch.setAttribute("aria-controls", "mobilePanel");
+desktopSearch.innerHTML = `${mobileIcon("search")}<span>Search</span>`;
+desktopActions.append(desktopSearch, desktopHeader.querySelector("#themeToggle"));
+desktopHeader.append(desktopActions);
+desktopHeader.classList.add("shared-header");
+
+const sectionPage = onWatch ? "videos.html" : currentPage;
+for (const link of desktopNav.querySelectorAll("a")) {
+    if (link.getAttribute("href") === sectionPage) {
+        link.setAttribute("aria-current", sectionPage === currentPage ? "page" : "location");
     }
-    mobileChrome.querySelector(".mobile-categories").append(categoryLink);
-    mobileChrome.querySelector(".mobile-section-links").append(categoryLink.cloneNode(true));
+    mobileChrome.querySelector(".mobile-categories").append(link.cloneNode(true));
+    mobileChrome.querySelector(".mobile-section-links").append(link.cloneNode(true));
 }
 
 desktopHeader.before(mobileChrome);
 document.body.classList.add("mobile-news-enabled");
 
 const categories = mobileChrome.querySelector(".mobile-categories");
-const activeCategory = categories.querySelector('[aria-current="page"]');
 function positionActiveCategory() {
+    const activeCategory = categories.querySelector("[aria-current]");
     if (mobileViewport.matches && activeCategory) {
         categories.scrollLeft = activeCategory.offsetLeft - 16;
     }
 }
 
 const mobilePanel = mobileChrome.querySelector("dialog");
-const desktopSearch = document.getElementById("desktopSearch");
 const sections = mobilePanel.querySelector(".mobile-section-links");
 const search = mobilePanel.querySelector(".mobile-search");
 const searchInput = search.querySelector("input");
@@ -105,7 +135,7 @@ function openNewsPanel(searching) {
 for (const button of mobileChrome.querySelectorAll("[data-panel]")) {
     button.addEventListener("click", () => openNewsPanel(button.dataset.panel === "search"));
 }
-desktopSearch?.addEventListener("click", () => openNewsPanel(true));
+desktopSearch.addEventListener("click", () => openNewsPanel(true));
 
 mobilePanel.addEventListener("close", () => {
     searchVersion++;
@@ -113,10 +143,17 @@ mobilePanel.addEventListener("close", () => {
 });
 
 function updateMobileViewport() {
-    if (mobilePanel.open && (!mobileViewport.matches || desktopSearch)) mobilePanel.close();
-    if (desktopSearch) {
-        const panelParent = mobileViewport.matches ? mobileChrome : desktopHeader;
-        if (mobilePanel.parentElement !== panelParent) panelParent.append(mobilePanel);
+    if (mobilePanel.open) mobilePanel.close();
+    const panelParent = mobileViewport.matches ? mobileChrome : desktopHeader;
+    if (mobilePanel.parentElement !== panelParent) panelParent.append(mobilePanel);
+    positionActiveCategory();
+}
+
+function highlightStorySection(category) {
+    const page = `${category?.toLowerCase()}.html`;
+    for (const navigation of [desktopNav, categories, sections]) {
+        const link = [...navigation.querySelectorAll("a")].find(a => a.getAttribute("href") === page);
+        if (link) link.setAttribute("aria-current", "location");
     }
     positionActiveCategory();
 }

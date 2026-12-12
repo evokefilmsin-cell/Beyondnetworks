@@ -15,7 +15,7 @@ function getDetailYouTubeId(value) {
 
 async function loadMoreVideos(currentVideo) {
     const { data, error } = await supabaseClient.from("articles")
-        .select("slug, title, category, featured_image, video_url")
+        .select("slug, title, category, featured_image, video_url, publish_date")
         .eq("status", "Published")
         .eq("is_video", true)
         .neq("slug", currentVideo.slug)
@@ -41,7 +41,19 @@ async function loadMoreVideos(currentVideo) {
         image.addEventListener("error", () => { image.src = thumbnail; }, { once: true });
         const title = document.createElement("h3");
         title.textContent = video.title;
-        link.append(image, title);
+        const media = document.createElement("div");
+        media.className = "story-card-media";
+        const play = document.createElement("span");
+        play.className = "story-card-play";
+        play.setAttribute("aria-hidden", "true");
+        play.textContent = "▶";
+        media.append(image, play);
+        const copy = document.createElement("div");
+        copy.className = "video-recommendation-copy";
+        copy.append(title);
+        const date = storyCardDate(video.publish_date);
+        if (date) copy.append(date);
+        link.append(media, copy);
         list.append(link);
     }
     list.closest("section").hidden = false;
