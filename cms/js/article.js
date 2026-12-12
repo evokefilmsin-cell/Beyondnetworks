@@ -42,7 +42,7 @@ function enableNextArticleSwipe() {
         if (!mobile.matches || section.hidden || event.touches.length !== 1 || document.querySelector("dialog[open]")) return;
         if (section.getBoundingClientRect().bottom > window.innerHeight + 2) return;
         const scroller = document.scrollingElement;
-        if (scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight > 4) return;
+        if (scroller.scrollHeight - window.scrollY - window.innerHeight > 4) return;
         const touch = event.touches[0];
         start = { x: touch.clientX, y: touch.clientY };
     }, { passive: true });
