@@ -18,6 +18,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     loadBreakingNews();
 
+    if (document.body.classList.contains("compact-category")) {
+        loadCompactCategory();
+        return;
+    }
+
     loadFeaturedStory().then(loadLatest);
 
     loadTopStories();
@@ -323,7 +328,22 @@ async function loadTopStories(){
 // REUSABLE SECTION LOADER
 // ======================================
 
-async function loadSection(targetId, filters = {}, limit = 4, excludeSlug) {
+async function loadCompactCategory() {
+    const featured = await loadFeaturedStory();
+    const shown = featured ? [featured] : [];
+    const sections = [
+        ["latest", {}, 8],
+        ["mostRead", { is_trending: true }, 4],
+        ["opinion", { is_opinion: true }, 4],
+        ["videos", { is_video: true }, 4],
+        ["editor", { is_editor_pick: true }, 4]
+    ];
+    for (const [name, filters, limit] of sections) {
+        shown.push(...await loadSection(name + category, filters, limit, shown, true));
+    }
+}
+
+async function loadSection(targetId, filters = {}, limit = 4, excludeSlugs = [], compact = false) {
     const container = document.getElementById(targetId);
     let query = supabaseClient.from("articles")
         .select("slug, title, summary, category, featured_image, is_video, video_url, publish_date")
@@ -331,16 +351,18 @@ async function loadSection(targetId, filters = {}, limit = 4, excludeSlug) {
         .eq("category", category);
 
     for (const [key, value] of Object.entries(filters)) query = query.eq(key, value);
-    if (excludeSlug) query = query.neq("slug", excludeSlug);
+    for (const slug of excludeSlugs) query = query.neq("slug", slug);
 
     const { data, error } = await query.order("publish_date", { ascending: false }).limit(limit);
     const isLatest = targetId === "latest" + category;
     if (error || !data?.length) {
-        if (!isLatest) container.closest("section").hidden = true;
+        if (!isLatest || (compact && !error)) container.closest("section").hidden = true;
         else container.textContent = error ? "Latest stories temporarily unavailable." : "No additional stories yet.";
-        return;
+        return [];
     }
 
+    container.closest("section").hidden = false;
+    container.dataset.storyCount = String(data.length);
     for (const story of data) {
         const link = categoryStoryLink(story);
         link.className = "category-card";
@@ -373,10 +395,11 @@ async function loadSection(targetId, filters = {}, limit = 4, excludeSlug) {
         link.append(media, content);
         container.append(link);
     }
+    return data.map(story => story.slug);
 }
 
 function loadLatest(featuredSlug) {
-    return loadSection("latest" + category, {}, 8, featuredSlug);
+    return loadSection("latest" + category, {}, 8, featuredSlug ? [featuredSlug] : []);
 }
 
 // ======================================
