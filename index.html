@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>BeyondNetworks News</title>
   <link rel="stylesheet" href="style.css?v=3">
-<link rel="stylesheet" href="mobile.css?v=6">
+<link rel="stylesheet" href="mobile.css?v=7">
 <script src="breaking-ticker.js" defer></script>
-<script src="mobile.js?v=6" defer></script>
+<script src="mobile.js?v=7" defer></script>
 <link rel="stylesheet" href="desktop-home.css?v=3">
 <script src="desktop-home.js?v=4" defer></script>
 <link rel="stylesheet" href="shared-ui.css">
@@ -41,6 +41,10 @@
 </section>
 <main class="mobile-only mobile-home">
     <div id="mobileLead" aria-live="polite"><p>Loading top story…</p></div>
+    <div id="mobileLeadControls" class="mobile-lead-controls" hidden>
+        <span id="mobileLeadPosition"></span>
+        <button type="button" id="mobileLeadPause" aria-label="Pause mobile lead stories">Ⅱ</button>
+    </div>
     <section id="mobileLatest" aria-labelledby="mobileLatestHeading">
         <h2 id="mobileLatestHeading" tabindex="-1">Latest News</h2>
         <div id="mobileFeed"></div>
@@ -511,7 +515,7 @@
 </footer>
  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="cms/js/supabase.js"></script>
-<script src="cms/js/home.js"></script>
+<script src="cms/js/home.js?v=2"></script>
 <script src="theme.js?v=2"></script>
 </body>
 </html>

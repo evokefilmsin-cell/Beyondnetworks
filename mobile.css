@@ -337,6 +337,27 @@
         background: var(--news-image);
     }
 
+    .mobile-lead-controls:not([hidden]) {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 9px;
+        margin-top: 4px;
+        color: var(--news-muted);
+        font-size: 12px;
+    }
+
+    #mobileLeadPause {
+        min-width: 44px;
+        min-height: 44px;
+        border: 1px solid var(--news-line);
+        border-radius: 8px;
+        background: var(--news-panel);
+        color: var(--news-ink);
+        font-size: 16px;
+        cursor: pointer;
+    }
+
     .mobile-lead-card img { aspect-ratio: 16 / 10; }
     .mobile-lead-card > div { padding: 16px; }
 
