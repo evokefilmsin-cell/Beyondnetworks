@@ -2,6 +2,8 @@
     const lead = document.getElementById("desktopLeadStory");
     const leadControls = document.getElementById("desktopLeadControls");
     const leadPosition = document.getElementById("desktopLeadPosition");
+    const leadPause = document.getElementById("desktopLeadPause");
+    const leadSection = lead.closest("section");
     const supporting = document.getElementById("desktopSupportingStories");
     const top = document.getElementById("desktopTopStories");
     const moreStories = document.getElementById("desktopMoreStories");
@@ -11,11 +13,15 @@
     const moreUpdates = document.getElementById("desktopMoreUpdates");
     const feedButtons = document.querySelectorAll(".desktop-update-switch button");
     const desktopViewport = matchMedia("(min-width: 768px)");
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+    const rotationDelay = 6000;
     const fallbackImage = document.querySelector(".topbar .logo img").src;
 
     let leadStories = [];
     let otherStories = [];
     let leadIndex = 0;
+    let leadPaused = false;
+    let leadTimer;
     let featuredReady = false;
     let featuredError;
     let activeFeed = "latest";
@@ -130,10 +136,41 @@
         }
     }
 
-    bindSteps(leadControls, step => {
+    function stepLead(step) {
         leadIndex = (leadIndex + step + leadStories.length) % leadStories.length;
         renderStories();
+    }
+
+    function scheduleLeadRotation() {
+        clearTimeout(leadTimer);
+        const rotating = desktopViewport.matches && !document.hidden &&
+            !reducedMotion.matches && !leadPaused && leadStories.length > 1;
+        lead.setAttribute("aria-live", rotating ? "off" : "polite");
+        leadPause.hidden = reducedMotion.matches;
+
+        if (!rotating) return;
+        leadTimer = setTimeout(() => {
+            const focused = document.activeElement;
+            const reading = [lead, supporting, top, updates].some(region => region.contains(focused));
+            const hovering = leadSection.matches(":hover") && !leadControls.matches(":hover");
+            if (!reading && !hovering) stepLead(1);
+            scheduleLeadRotation();
+        }, rotationDelay);
+    }
+
+    bindSteps(leadControls, step => {
+        stepLead(step);
+        scheduleLeadRotation();
     });
+    leadPause.addEventListener("click", () => {
+        leadPaused = !leadPaused;
+        leadPause.textContent = leadPaused ? "▶" : "Ⅱ";
+        leadPause.setAttribute("aria-label", leadPaused ? "Play lead stories" : "Pause lead stories");
+        scheduleLeadRotation();
+    });
+    reducedMotion.addEventListener("change", scheduleLeadRotation);
+    document.addEventListener("visibilitychange", scheduleLeadRotation);
+
     for (const button of feedButtons) {
         button.addEventListener("click", () => {
             activeFeed = button.dataset.feed;
@@ -154,6 +191,7 @@
             featuredError = error;
             featuredReady = true;
             if (desktopViewport.matches) renderStories();
+            scheduleLeadRotation();
         },
         breaking(stories, error) {
             window.renderBreakingTicker?.(headline, breakingControls, stories, error);
@@ -165,6 +203,7 @@
     };
 
     desktopViewport.addEventListener("change", event => {
+        scheduleLeadRotation();
         if (!event.matches) return;
         if (featuredReady) renderStories();
         else renderUpdates();
