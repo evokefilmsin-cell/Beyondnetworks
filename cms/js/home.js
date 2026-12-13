@@ -107,7 +107,7 @@ async function loadFeaturedStory() {
     // BUILD HERO SLIDES
     // ==================================
 
-    renderMobileHome(heroStories[0], data);
+    renderMobileHome(heroStories[0], data, null, heroStories);
     window.desktopHomepage?.featured(heroStories, data);
 
     const heroSlides =

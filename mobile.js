@@ -210,9 +210,9 @@ search.querySelector("form").addEventListener("submit", async event => {
     }
 });
 
-function renderMobileHome(lead, stories, error) {
+function renderMobileHome(lead, stories, error, featuredStories = []) {
     if (!mobileViewport.matches) {
-        mobileViewport.addEventListener("change", () => renderMobileHome(lead, stories, error), { once: true });
+        mobileViewport.addEventListener("change", () => renderMobileHome(lead, stories, error, featuredStories), { once: true });
         return;
     }
 
@@ -257,11 +257,59 @@ function renderMobileHome(lead, stories, error) {
     }
 
     leadContainer.replaceChildren(storyCard(lead, true));
+    if (featuredStories.length > 1) {
+        setupMobileLeadRotation(leadContainer, featuredStories, storyCard);
+    }
     feed.replaceChildren(...stories.filter(story => story.id !== lead.id).map(story => storyCard(story, false)));
     feed.closest("section").hidden = !feed.childElementCount;
     if (location.hash === "#mobileLatest" && feed.childElementCount) {
         feed.closest("section").scrollIntoView();
     }
+}
+
+function setupMobileLeadRotation(lead, stories, storyCard) {
+    const controls = document.getElementById("mobileLeadControls");
+    const pause = document.getElementById("mobileLeadPause");
+    const position = document.getElementById("mobileLeadPosition");
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+    const interval = 6000;
+    let index = 0;
+    let paused = false;
+    let timer;
+
+    function schedule() {
+        clearTimeout(timer);
+        const rotating = mobileViewport.matches && !paused && !reducedMotion.matches && !document.hidden;
+        pause.hidden = reducedMotion.matches;
+        lead.setAttribute("aria-live", rotating ? "off" : "polite");
+        if (!rotating) return;
+
+        timer = setTimeout(() => {
+            const rect = lead.getBoundingClientRect();
+            const headerBottom = mobileChrome.getBoundingClientRect().bottom;
+            const visibleHeight = Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, headerBottom);
+            if (visibleHeight >= Math.min(rect.height / 2, 200) &&
+                !lead.contains(document.activeElement) && !mobilePanel.open) {
+                index = (index + 1) % stories.length;
+                lead.replaceChildren(storyCard(stories[index], true));
+                position.textContent = `${index + 1} / ${stories.length}`;
+            }
+            schedule();
+        }, interval);
+    }
+
+    controls.hidden = false;
+    position.textContent = `1 / ${stories.length}`;
+    pause.addEventListener("click", () => {
+        paused = !paused;
+        pause.textContent = paused ? "▶" : "Ⅱ";
+        pause.setAttribute("aria-label", paused ? "Play mobile lead stories" : "Pause mobile lead stories");
+        schedule();
+    });
+    mobileViewport.addEventListener("change", schedule);
+    reducedMotion.addEventListener("change", schedule);
+    document.addEventListener("visibilitychange", schedule);
+    schedule();
 }
 
 function renderMobileBreaking(stories, error) {
