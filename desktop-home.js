@@ -1,9 +1,5 @@
 (() => {
     const lead = document.getElementById("desktopLeadStory");
-    const leadControls = document.getElementById("desktopLeadControls");
-    const leadPosition = document.getElementById("desktopLeadPosition");
-    const leadPause = document.getElementById("desktopLeadPause");
-    const leadSection = lead.closest("section");
     const supporting = document.getElementById("desktopSupportingStories");
     const top = document.getElementById("desktopTopStories");
     const moreStories = document.getElementById("desktopMoreStories");
@@ -13,24 +9,17 @@
     const moreUpdates = document.getElementById("desktopMoreUpdates");
     const feedButtons = document.querySelectorAll(".desktop-update-switch button");
     const desktopViewport = matchMedia("(min-width: 768px)");
-    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-    const rotationDelay = 6000;
     const fallbackImage = document.querySelector(".topbar .logo img").src;
 
-    let leadStories = [];
     let otherStories = [];
-    let leadIndex = 0;
-    let leadPaused = false;
-    let leadTimer;
     let featuredReady = false;
-    let featuredError;
     let activeFeed = "latest";
     let expanded = false;
     const feeds = {};
 
     function storyLink(story, className) {
         const link = document.createElement("a");
-        link.href = `article.html?slug=${encodeURIComponent(story.slug)}`;
+        link.href = `${story.is_video && getYouTubeId(story.video_url) ? "video" : "article"}.html?slug=${encodeURIComponent(story.slug)}`;
         if (className) link.className = className;
         return link;
     }
@@ -57,21 +46,17 @@
     function storyCard(story) {
         const link = storyLink(story, "desktop-story-card");
         const copy = storyCopy(story, "h3");
-        const date = storyCardDate(story.publish_date);
-        if (date) copy.append(date);
+        const date = document.createElement("small");
+        date.className = "story-card-date";
+        date.textContent = homeStoryMeta(story);
+        copy.append(date);
         link.append(storyImage(story), copy);
         return link;
     }
 
-    function renderLead() {
-        const story = leadStories[leadIndex];
-        leadControls.hidden = leadStories.length < 2;
-
-        if (!story) {
-            lead.textContent = featuredError ? "Top stories are temporarily unavailable." : "No stories have been published yet.";
-            return;
-        }
-
+    function leadCard(story) {
+        const slide = document.createElement("div");
+        slide.className = "lead-slide";
         const copy = storyCopy(story, "h1");
         copy.className = "desktop-lead-copy";
         if (story.summary) {
@@ -80,29 +65,18 @@
             copy.append(summary);
         }
         const read = storyLink(story, "desktop-read-story");
-        read.textContent = "Read story →";
-        read.setAttribute("aria-label", `Read story: ${story.title}`);
+        read.textContent = read.href.includes("/video.html?") ? "Watch video" : "Read story";
+        read.setAttribute("aria-label", `${read.textContent}: ${story.title}`);
         copy.append(read);
 
-        lead.replaceChildren(storyImage(story), copy);
-        leadPosition.textContent = `${leadIndex + 1} / ${leadStories.length}`;
-    }
-
-    function visibleStories() {
-        const activeLead = leadStories[leadIndex];
-        const nearby = [...leadStories, ...otherStories].filter(story => story.slug !== activeLead?.slug);
-        return { supporting: nearby.slice(0, 2), top: nearby.slice(2, 5) };
+        slide.append(storyImage(story), copy);
+        return slide;
     }
 
     function renderUpdates() {
         const feed = feeds[activeFeed];
-        const visible = visibleStories();
-        const featuredSlugs = new Set([
-            leadStories[leadIndex]?.slug,
-            ...visible.supporting.map(story => story.slug),
-            ...visible.top.map(story => story.slug)
-        ]);
-        const stories = feed?.stories.filter(story => !featuredSlugs.has(story.slug)) || [];
+        const stories = feed?.stories || [];
+        if (!expanded) updates.scrollTop = 0;
         moreUpdates.hidden = stories.length <= 5;
         moreUpdates.textContent = expanded ? "Show fewer stories" : "Show more stories";
         moreUpdates.setAttribute("aria-expanded", String(expanded));
@@ -114,62 +88,30 @@
         }
 
         const shown = expanded ? stories : stories.slice(0, 5);
-        updates.replaceChildren(...shown.map(story => {
+        updates.replaceChildren(...shown.map((story, index) => {
             const link = storyLink(story, "desktop-update-story");
-            link.append(storyCopy(story, "h3"));
+            if (activeFeed === "trending") {
+                const rank = document.createElement("b");
+                rank.textContent = String(index + 1).padStart(2, "0");
+                link.append(rank);
+            }
+            const copy = storyCopy(story, "h3");
+            if (activeFeed === "latest") {
+                const meta = document.createElement("small");
+                meta.textContent = homeStoryMeta(story);
+                copy.append(meta);
+            }
+            link.append(storyImage(story), copy);
             return link;
         }));
     }
 
     function renderStories() {
-        renderLead();
-        const visible = visibleStories();
-        supporting.replaceChildren(...visible.supporting.map(storyCard));
-        top.replaceChildren(...visible.top.map(storyCard));
-        moreStories.hidden = !visible.top.length;
+        supporting.replaceChildren(...otherStories.slice(0, 2).map(storyCard));
+        top.replaceChildren(...otherStories.slice(2, 5).map(storyCard));
+        moreStories.hidden = !top.childElementCount;
         renderUpdates();
     }
-
-    function bindSteps(controls, select) {
-        for (const button of controls.querySelectorAll("[data-step]")) {
-            button.addEventListener("click", () => select(Number(button.dataset.step)));
-        }
-    }
-
-    function stepLead(step) {
-        leadIndex = (leadIndex + step + leadStories.length) % leadStories.length;
-        renderStories();
-    }
-
-    function scheduleLeadRotation() {
-        clearTimeout(leadTimer);
-        const rotating = desktopViewport.matches && !document.hidden &&
-            !reducedMotion.matches && !leadPaused && leadStories.length > 1;
-        lead.setAttribute("aria-live", rotating ? "off" : "polite");
-        leadPause.hidden = reducedMotion.matches;
-
-        if (!rotating) return;
-        leadTimer = setTimeout(() => {
-            const focused = document.activeElement;
-            const reading = [lead, supporting, top, updates].some(region => region.contains(focused));
-            const hovering = leadSection.matches(":hover") && !leadControls.matches(":hover");
-            if (!reading && !hovering) stepLead(1);
-            scheduleLeadRotation();
-        }, rotationDelay);
-    }
-
-    bindSteps(leadControls, step => {
-        stepLead(step);
-        scheduleLeadRotation();
-    });
-    leadPause.addEventListener("click", () => {
-        leadPaused = !leadPaused;
-        leadPause.textContent = leadPaused ? "▶" : "Ⅱ";
-        leadPause.setAttribute("aria-label", leadPaused ? "Play lead stories" : "Pause lead stories");
-        scheduleLeadRotation();
-    });
-    reducedMotion.addEventListener("change", scheduleLeadRotation);
-    document.addEventListener("visibilitychange", scheduleLeadRotation);
 
     for (const button of feedButtons) {
         button.addEventListener("click", () => {
@@ -182,16 +124,18 @@
     moreUpdates.addEventListener("click", () => {
         expanded = !expanded;
         renderUpdates();
+        if (expanded) updates.children[5]?.scrollIntoView({ block: "nearest" });
     });
 
     window.desktopHomepage = {
         featured(featured, stories, error) {
-            leadStories = featured;
-            otherStories = stories.filter(story => !featured.some(item => item.slug === story.slug));
-            featuredError = error;
+            if (featured.length) setupHomeHero(lead, featured, desktopViewport, leadCard);
+            else lead.textContent = error ? "Top stories are temporarily unavailable." : "No stories have been published yet.";
+            otherStories = stories;
+
             featuredReady = true;
             if (desktopViewport.matches) renderStories();
-            scheduleLeadRotation();
+
         },
         breaking(stories, error) {
             window.renderBreakingTicker?.(headline, breakingControls, stories, error);
@@ -203,7 +147,7 @@
     };
 
     desktopViewport.addEventListener("change", event => {
-        scheduleLeadRotation();
+
         if (!event.matches) return;
         if (featuredReady) renderStories();
         else renderUpdates();
