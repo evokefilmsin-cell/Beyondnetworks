@@ -168,6 +168,7 @@ async function loadArticle() {
         .select("*")
 
         .eq("slug", slug)
+        .eq("status", "Published")
 
         .single();
 
@@ -372,6 +373,7 @@ async function loadArticle() {
             caption.hidden = false;
         }
         image.addEventListener("error", () => { cover.hidden = true; }, { once: true });
+        image.alt = data.image_alt || "";
         image.src = data.featured_image;
         cover.hidden = false;
     }
