@@ -7,10 +7,12 @@
   <link rel="stylesheet" href="style.css?v=3">
 <link rel="stylesheet" href="mobile.css?v=7">
 <script src="breaking-ticker.js" defer></script>
-<script src="mobile.js?v=7" defer></script>
+<script src="home-hero.js" defer></script>
+<script src="mobile.js?v=8" defer></script>
 <link rel="stylesheet" href="desktop-home.css?v=3">
-<script src="desktop-home.js?v=4" defer></script>
+<script src="desktop-home.js?v=5" defer></script>
 <link rel="stylesheet" href="shared-ui.css">
+<link rel="stylesheet" href="homepage.css">
 </head>
 
 <body>
@@ -40,11 +42,13 @@
     </div>
 </section>
 <main class="mobile-only mobile-home">
+    <section class="mobile-hero" aria-label="Lead stories">
     <div id="mobileLead" aria-live="polite"><p>Loading top story…</p></div>
     <div id="mobileLeadControls" class="mobile-lead-controls" hidden>
         <span id="mobileLeadPosition"></span>
         <button type="button" id="mobileLeadPause" aria-label="Pause mobile lead stories">Ⅱ</button>
     </div>
+    </section>
     <section id="mobileLatest" aria-labelledby="mobileLatestHeading">
         <h2 id="mobileLatestHeading" tabindex="-1">Latest News</h2>
         <div id="mobileFeed"></div>
@@ -63,7 +67,6 @@
 </section>
 <main class="desktop-home-only desktop-home-wrap desktop-home">
   <div class="desktop-news-grid">
-    <div>
       <section class="desktop-lead" aria-label="Lead stories">
         <div id="desktopLeadStory" aria-live="polite">Loading top story…</div>
         <div class="desktop-controls desktop-lead-controls" id="desktopLeadControls" hidden>
@@ -74,7 +77,6 @@
         </div>
       </section>
       <div id="desktopSupportingStories" class="desktop-supporting"></div>
-    </div>
     <aside class="desktop-updates" aria-label="News updates">
       <div class="desktop-update-switch" role="group" aria-label="News feed">
         <button type="button" data-feed="latest" aria-pressed="true" aria-controls="desktopUpdates">Latest</button>
@@ -89,240 +91,13 @@
     <div id="desktopTopStories" class="desktop-top-stories"></div>
   </section>
 </main>
-<section class="breaking-bar">
-
-    <div class="breaking-label">
-        BREAKING
-    </div>
-
-    <marquee
-        id="breakingTicker"
-        behavior="scroll"
-        direction="left"
-        scrollamount="6">
-
-        Loading Breaking News...
-
-    </marquee>
-
-</section>
-  <section class="hero-layout">
-
-    <!-- =========================================
-         LEFT COLUMN
-         LATEST UPDATES
-    ========================================== -->
-
-    <div class="side-news left-news">
-
-        <h3>Latest Updates</h3>
-
-        <div id="latestUpdates"></div>
-
-    </div>
-
-
-    <!-- =========================================
-         CENTER COLUMN
-    ========================================== -->
-
-    <div class="center-column">
-
-
-        <!-- =====================================
-             HERO + SIDE STORIES
-        ====================================== -->
-
-        <div class="hero-feature-area">
-
-
-            <!-- =================================
-                 LARGE HERO
-            ================================== -->
-
-            <section class="hero">
-
-                <div class="slider-hero">
-
-                    <div
-                        class="hero-slides"
-                        id="heroSlides">
-                    </div>
-
-
-                    <!-- HERO PREVIOUS -->
-
-                    <button
-                        type="button"
-                        class="hero-arrow hero-prev"
-                        id="heroPrev">
-                        ‹
-                    </button>
-
-
-                    <!-- HERO NEXT -->
-
-                    <button
-                        type="button"
-                        class="hero-arrow hero-next"
-                        id="heroNext">
-                        ›
-                    </button>
-
-
-                    <!-- HERO DOTS -->
-
-                    <div
-                        class="hero-dots"
-                        id="heroDots">
-                    </div>
-
-                </div>
-
-            </section>
-
-
-            <!-- =================================
-                 SIDE STORIES
-            ================================== -->
-
-            <div class="hero-side-stories">
-
-
-                <!-- SIDE STORY 1
-                     IMAGE + HEADLINE -->
-
-                <a
-                    href="#"
-                    class="hero-side-card side-story-image"
-                    id="heroSideStory1">
-
-                    <img
-                        id="heroSideImage1"
-                        src="images/logo.png"
-                        alt="">
-
-                    <div class="hero-side-content">
-
-                        <span id="heroSideCategory1">
-                            NEWS
-                        </span>
-
-                        <h3 id="heroSideTitle1">
-                            Loading story...
-                        </h3>
-
-                        <small id="heroSideTime1">
-                        </small>
-
-                    </div>
-
-                </a>
-
-
-                <!-- SIDE STORY 2
-                     HEADLINE ONLY -->
-
-                <a
-                    href="#"
-                    class="hero-side-card"
-                    id="heroSideStory2">
-
-                    <div class="hero-side-content">
-
-                        <span id="heroSideCategory2">
-                            NEWS
-                        </span>
-
-                        <h3 id="heroSideTitle2">
-                            Loading story...
-                        </h3>
-
-                        <small id="heroSideTime2">
-                        </small>
-
-                    </div>
-
-                </a>
-
-
-                <!-- SIDE STORY 3
-                     HEADLINE ONLY -->
-
-                <a
-                    href="#"
-                    class="hero-side-card"
-                    id="heroSideStory3">
-
-                    <div class="hero-side-content">
-
-                        <span id="heroSideCategory3">
-                            NEWS
-                        </span>
-
-                        <h3 id="heroSideTitle3">
-                            Loading story...
-                        </h3>
-
-                        <small id="heroSideTime3">
-                        </small>
-
-                    </div>
-
-                </a>
-
-            </div>
-
-        </div>
-
-
-        <!-- =====================================
-             MORE TOP STORIES
-             IMPORTANT:
-             THIS IS INSIDE CENTER-COLUMN
-        ====================================== -->
-
-        <section class="more-top-stories">
-
-            <div class="section-title">
-
-                <h2>
-                    More Top Stories
-                </h2>
-
-            </div>
-
-
-            <div
-                class="more-top-stories-grid"
-                id="moreTopStories">
-
-            </div>
-
-        </section>
-
-
-    </div>
-    <!-- END CENTER COLUMN -->
-
-
-    <!-- =========================================
-         RIGHT COLUMN
-         TRENDING NOW
-    ========================================== -->
-
-    <div class="trending">
-
-        <h2>
-            Trending Now
-        </h2>
-
-        <div id="trendingStories"></div>
-
-    </div>
-
-
-</section>
+<div class="home-rows">
+  <section class="mobile-only" id="homeTrending" hidden></section>
+  <section id="homeVideos" hidden></section>
+  <section id="homePicks" hidden></section>
+  <div id="channelsContainer"></div>
+</div>
+<button type="button" id="homeTop" aria-label="Back to top" hidden>↑</button>
   <section class="beyond-channels">
   <div class="section-title">
     <h2>Beyond Channels</h2>
@@ -358,12 +133,7 @@
     </a>
   </div>
 </section>
-    <section class="channels-section">
-
-    <h2>Latest By Category</h2>
-
-    <div id="channelsContainer"></div>
-
+<div class="channels-section">
 <!-- ======================================
      FEATURED COVERAGE
 ====================================== -->
@@ -387,6 +157,7 @@
 </section>
   
 
+</div>
 <footer class="footer">
 
   <div class="footer-grid">
@@ -515,7 +286,8 @@
 </footer>
  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="cms/js/supabase.js"></script>
-<script src="cms/js/home.js?v=2"></script>
+<script src="cms/js/video-media.js"></script>
+<script src="cms/js/home.js?v=3"></script>
 <script src="theme.js?v=2"></script>
 </body>
 </html>

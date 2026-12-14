@@ -1,1081 +1,144 @@
-console.log("home.js loaded");
-
-// ======================================
-// LOAD EVERYTHING AFTER PAGE LOAD
-// ======================================
-
 document.addEventListener("DOMContentLoaded", () => {
-
     loadFeaturedStory();
     loadBreakingNews();
-    loadLatestUpdates();
-    loadChannels();
-    loadTrendingStories();
+    loadRows();
     loadFeaturedCoverage();
 
+    const top = document.getElementById("homeTop");
+    const updateTop = () => { top.hidden = scrollY < Math.min(600, innerHeight); };
+    window.addEventListener("scroll", updateTop, { passive: true });
+    updateTop();
+    top.onclick = () => {
+        const header = document.querySelector(mobileViewport.matches ? ".mobile-header" : ".topbar");
+        header.querySelector("button, a")?.focus({ preventScroll: true });
+        window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+    };
 });
 
-// ======================================
-// FEATURED HERO + TOP STORIES
-// ======================================
+const homeFields = "slug,title,category,publish_date,featured_image,is_video,video_url";
 
-// ======================================
-// DYNAMIC HERO + SIDE STORIES
-// ======================================
+function published(fields = homeFields) {
+    return supabaseClient.from("articles").select(fields).eq("status", "Published")
+        .order("publish_date", { ascending: false });
+}
 
 async function loadFeaturedStory() {
-
-    const { data, error } = await supabaseClient
-        .from("articles")
-        .select("*")
-        .eq("status", "Published")
-        .order("publish_date", {
-            ascending: false
-        })
-        .limit(12);
-
-
-    if (error) {
-
-        renderMobileHome(null, [], error);
-        window.desktopHomepage?.featured([], [], error);
-
-        console.error(
-            "Hero Stories Error:",
-            error
-        );
-
-        return;
-
-    }
-
-
-    if (!data || data.length === 0) {
-
-        renderMobileHome(null, []);
-        window.desktopHomepage?.featured([], []);
-
-        console.log(
-            "No published stories found"
-        );
-
-        return;
-
-    }
-
-
-    // ==================================
-    // HERO STORIES
-    // ==================================
-
-    let heroStories =
-        data.filter(article =>
-            article.is_featured === true
-        );
-
-
-    /*
-       If there are fewer than 5 featured
-       stories, fill the remaining slides
-       with latest published stories.
-    */
-
-    if (heroStories.length < 5) {
-
-        const additionalStories =
-            data.filter(article =>
-                !heroStories.some(
-                    featured =>
-                        featured.id === article.id
-                )
-            );
-
-        heroStories = [
-            ...heroStories,
-            ...additionalStories
-        ].slice(0, 5);
-
-    } else {
-
-        heroStories =
-            heroStories.slice(0, 5);
-
-    }
-
-
-    // ==================================
-    // BUILD HERO SLIDES
-    // ==================================
-
-    renderMobileHome(heroStories[0], data, null, heroStories);
-    window.desktopHomepage?.featured(heroStories, data);
-
-    const heroSlides =
-        document.getElementById(
-            "heroSlides"
-        );
-
-    const heroDots =
-        document.getElementById(
-            "heroDots"
-        );
-
-
-    if (!heroSlides) return;
-
-
-    heroSlides.innerHTML = "";
-
-
-    if (heroDots) {
-
-        heroDots.innerHTML = "";
-
-    }
-
-
-    heroStories.forEach(
-        (article, index) => {
-
-            const image =
-                article.featured_image ||
-                "images/logo.png";
-
-
-            const slide =
-                document.createElement("div");
-
-
-            slide.className =
-                "hero-slide" +
-                (index === 0
-                    ? " active"
-                    : "");
-
-
-            slide.style.backgroundImage =
-                `linear-gradient(
-                    rgba(0,0,0,.35),
-                    rgba(0,0,0,.80)
-                ),
-                url("${image}")`;
-
-
-            slide.innerHTML = `
-
-                <div class="hero-content">
-
-                    <p class="tag">
-
-                        ${article.category || "NEWS"}
-
-                    </p>
-
-
-                    <h1>
-
-                        ${article.title || ""}
-
-                    </h1>
-
-
-                    <p class="subtitle">
-
-                        ${article.summary || ""}
-
-                    </p>
-
-
-                    <a
-                        href="article.html?slug=${article.slug}"
-                        class="button">
-
-                        Read Story
-
-                    </a>
-
-                </div>
-
-            `;
-
-
-            heroSlides.appendChild(
-                slide
-            );
-
-
-            // ==================================
-            // DOT
-            // ==================================
-
-            if (heroDots) {
-
-                const dot =
-                    document.createElement(
-                        "button"
-                    );
-
-
-                dot.className =
-                    "hero-dot" +
-                    (index === 0
-                        ? " active"
-                        : "");
-
-
-                dot.setAttribute(
-                    "aria-label",
-                    `Go to story ${index + 1}`
-                );
-
-
-                dot.onclick = () => {
-
-                    showHeroSlide(index);
-
-                };
-
-
-                heroDots.appendChild(
-                    dot
-                );
-
-            }
-
-        }
-    );
-
-
-    // ==================================
-    // HERO SLIDER
-    // ==================================
-
-    let currentHeroIndex = 0;
-
-
-    function showHeroSlide(index) {
-
-        const slides =
-            document.querySelectorAll(
-                ".hero-slide"
-            );
-
-
-        const dots =
-            document.querySelectorAll(
-                ".hero-dot"
-            );
-
-
-        if (!slides.length) return;
-
-
-        currentHeroIndex =
-            (index + slides.length)
-            % slides.length;
-
-
-        slides.forEach(slide => {
-
-            slide.classList.remove(
-                "active"
-            );
-
-        });
-
-
-        dots.forEach(dot => {
-
-            dot.classList.remove(
-                "active"
-            );
-
-        });
-
-
-        slides[currentHeroIndex]
-            .classList.add("active");
-
-
-        if (dots[currentHeroIndex]) {
-
-            dots[currentHeroIndex]
-                .classList.add("active");
-
-        }
-
-    }
-
-
-    const nextButton =
-        document.getElementById(
-            "heroNext"
-        );
-
-
-    const prevButton =
-        document.getElementById(
-            "heroPrev"
-        );
-
-
-    if (nextButton) {
-
-        nextButton.onclick = () => {
-
-            showHeroSlide(
-                currentHeroIndex + 1
-            );
-
-        };
-
-    }
-
-
-    if (prevButton) {
-
-        prevButton.onclick = () => {
-
-            showHeroSlide(
-                currentHeroIndex - 1
-            );
-
-        };
-
-    }
-
-
-    // Automatically change hero
-
-    if (heroStories.length > 1 && !window.desktopHomepage) {
-
-        setInterval(() => {
-
-            showHeroSlide(
-                currentHeroIndex + 1
-            );
-
-        }, 6000);
-
-    }
-
-
-    // ==================================
-    // SIDE STORIES
-    // ==================================
-
-    const sideStories =
-        data.filter(article =>
-            !heroStories.some(
-                hero =>
-                    hero.id === article.id
-            )
-        );
-
-
-    // ==================================
-    // SIDE STORY 1
-    // IMAGE
-    // ==================================
-
-    if (sideStories[0]) {
-
-        const article =
-            sideStories[0];
-
-
-        const card =
-            document.getElementById(
-                "heroSideStory1"
-            );
-
-
-        const image =
-            document.getElementById(
-                "heroSideImage1"
-            );
-
-
-        const category =
-            document.getElementById(
-                "heroSideCategory1"
-            );
-
-
-        const title =
-            document.getElementById(
-                "heroSideTitle1"
-            );
-
-
-        const time =
-            document.getElementById(
-                "heroSideTime1"
-            );
-
-
-        if (card) {
-
-            card.href =
-                "article.html?slug=" +
-                article.slug;
-
-        }
-
-
-        if (image) {
-
-            image.src =
-                article.featured_image ||
-                "images/logo.png";
-
-            image.alt =
-                article.title || "";
-
-        }
-
-
-        if (category) {
-
-            category.textContent =
-                article.category ||
-                "NEWS";
-
-        }
-
-
-        if (title) {
-
-            title.textContent =
-                article.title || "";
-
-        }
-
-
-        if (time) {
-
-            time.textContent =
-                formatStoryTime(
-                    article.publish_date
-                );
-
-        }
-
-    }
-
-
-    // ==================================
-    // SIDE STORY 2
-    // ==================================
-
-    if (sideStories[1]) {
-
-        populateSideStory(
-            "heroSideStory2",
-            "heroSideCategory2",
-            "heroSideTitle2",
-            "heroSideTime2",
-            sideStories[1]
-        );
-
-    }
-
-
-    // ==================================
-    // SIDE STORY 3
-    // ==================================
-
-    if (sideStories[2]) {
-
-        populateSideStory(
-            "heroSideStory3",
-            "heroSideCategory3",
-            "heroSideTitle3",
-            "heroSideTime3",
-            sideStories[2]
-        );
-
-    }
-
-
-    // ==================================
-    // MORE TOP STORIES
-    // ==================================
-
-    const moreTopStories =
-        document.getElementById(
-            "moreTopStories"
-        );
-
-
-    if (!moreTopStories) return;
-
-
-    moreTopStories.innerHTML = "";
-
-
-    /*
-       Use stories after:
-
-       5 hero stories
-       + 3 side stories
-
-       = More Top Stories
-    */
-
-    const moreStories =
-        sideStories.slice(3, 8);
-
-
-    moreStories.forEach(article => {
-
-        moreTopStories.innerHTML += `
-
-            <a
-                href="article.html?slug=${article.slug}"
-                class="more-top-story-card">
-
-                <img
-                    src="${article.featured_image || 'images/logo.png'}"
-                    alt="${article.title || ''}"
-                >
-
-                <div class="story-content">
-
-                    <span>
-                        ${article.category || "NEWS"}
-                    </span>
-
-                    <h3>
-                        ${article.title || ""}
-                    </h3>
-
-                    <small>
-                        ${formatStoryTime(
-                            article.publish_date
-                        )}
-                    </small>
-
-                </div>
-
-            </a>
-
-        `;
-
-    });
-
+    const { data, error } = await published(homeFields + ",summary,content,is_featured").limit(18);
+    const stories = data || [];
+    const featured = stories.filter(story => story.is_featured);
+    const others = stories.filter(story => !story.is_featured);
+    const lead = [...featured, ...others].slice(0, 5);
+    renderMobileHome(lead[0], stories, error, lead);
+
+    // Keep both the sidebar and supporting cards stable as the lead rotates.
+    const latest = stories.filter(story => !lead.includes(story));
+    const cards = latest.slice(5, 10);
+    desktopHomepage.featured(lead, cards, error);
+    desktopHomepage.feed("latest", latest.filter(story => !cards.includes(story)), error);
 }
 
-
-// ======================================
-// SIDE STORY HELPER
-// ======================================
-
-function populateSideStory(
-    cardId,
-    categoryId,
-    titleId,
-    timeId,
-    article
-) {
-
-    const card =
-        document.getElementById(cardId);
-
-
-    const category =
-        document.getElementById(categoryId);
-
-
-    const title =
-        document.getElementById(titleId);
-
-
-    const time =
-        document.getElementById(timeId);
-
-
-    if (card) {
-
-        card.href =
-            "article.html?slug=" +
-            article.slug;
-
-    }
-
-
-    if (category) {
-
-        category.textContent =
-            article.category ||
-            "NEWS";
-
-    }
-
-
-    if (title) {
-
-        title.textContent =
-            article.title || "";
-
-    }
-
-
-    if (time) {
-
-        time.textContent =
-            formatStoryTime(
-                article.publish_date
-            );
-
-    }
-
+function homeStoryMeta(story) {
+    const minutes = Math.max(1, Math.floor((Date.now() - Date.parse(story.publish_date)) / 60000));
+    const date = minutes < 60 ? minutes + "m ago" :
+        minutes < 1440 ? Math.floor(minutes / 60) + "h ago" :
+        minutes < 10080 ? Math.floor(minutes / 1440) + "d ago" :
+        storyCardDate(story.publish_date)?.textContent;
+    const words = (story.content || "").replace(/<[^>]*>/g, " ").match(/\S+/g)?.length;
+    const duration = story.is_video && getYouTubeId(story.video_url) ? "Video" :
+        words ? Math.ceil(words / 220) + " min read" : "";
+    return [date, duration].filter(Boolean).join(" · ");
 }
-
-
-// ======================================
-// STORY TIME
-// ======================================
-
-function formatStoryTime(date) {
-
-    if (!date) return "";
-
-
-    const published =
-        new Date(date);
-
-
-    const now =
-        new Date();
-
-
-    const diff =
-        Math.floor(
-            (now - published) /
-            60000
-        );
-
-
-    if (diff < 60) {
-
-        return `${Math.max(
-            diff,
-            1
-        )}m ago`;
-
-    }
-
-
-    const hours =
-        Math.floor(diff / 60);
-
-
-    if (hours < 24) {
-
-        return `${hours}h ago`;
-
-    }
-
-
-    const days =
-        Math.floor(hours / 24);
-
-
-    return `${days}d ago`;
-
-}
-
-
-// ======================================
-// BREAKING NEWS TICKER
-// ======================================
 
 async function loadBreakingNews() {
-
-    const { data, error } = await supabaseClient
-        .from("articles")
-        .select("title, slug")
-        .eq("status", "Published")
-        .eq("is_breaking", true)
-        .order("publish_date", { ascending: false });
-
+    const { data, error } = await published("title,slug").eq("is_breaking", true);
     renderMobileBreaking(data, error);
-    window.desktopHomepage?.breaking(data, error);
-
-    if (error) {
-
-        console.error(
-            "Breaking News Error:",
-            error
-        );
-
-        return;
-
-    }
-
-    const ticker =
-        document.getElementById("breakingTicker");
-
-    if (!ticker) return;
-
-
-    if (!data || data.length === 0) {
-
-        ticker.innerHTML =
-            "No Breaking News";
-
-        return;
-
-    }
-
-
-    ticker.innerHTML = data.map(article =>
-
-        `<a href="article.html?slug=${article.slug}">
-            🔴 ${article.title}
-        </a>`
-
-    ).join(
-        "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"
-    );
-
+    desktopHomepage.breaking(data, error);
 }
 
-
-// ======================================
-// LATEST UPDATES
-// ======================================
-
-async function loadLatestUpdates() {
-
-    const { data, error } = await supabaseClient
-        .from("articles")
-        .select("title, category, slug")
-        .eq("status", "Published")
-        .order("publish_date", { ascending: false })
-        .limit(10);
-
-    window.desktopHomepage?.feed("latest", data, error);
-
-    if (error) {
-
-        console.error(
-            "Latest Updates Error:",
-            error
-        );
-
-        return;
-
-    }
-
-
-    const container =
-        document.getElementById("latestUpdates");
-
-    if (!container) return;
-
-
-    if (!data || data.length === 0) {
-
-        container.innerHTML =
-            "<p>No latest articles.</p>";
-
-        return;
-
-    }
-
-
-    container.innerHTML = "";
-
-
-    data.forEach(article => {
-
-        container.innerHTML += `
-
-            <div class="mini-news">
-
-                <span>
-                    ${article.category || "News"}
-                </span>
-
-                <p>
-
-                    <a href="article.html?slug=${article.slug}">
-                        ${article.title}
-                    </a>
-
-                </p>
-
-            </div>
-
-        `;
-
-    });
-
-}
-
-
-// ======================================
-// TRENDING STORIES
-// ======================================
-
-async function loadTrendingStories() {
-
-    const { data, error } = await supabaseClient
-        .from("articles")
-        .select("*")
-        .eq("status", "Published")
-        .eq("is_trending", true)
-        .order("publish_date", { ascending: false })
-        .limit(10);
-
-    window.desktopHomepage?.feed("trending", data, error);
-
-    if (error) {
-
-        console.error(
-            "Trending Error:",
-            error
-        );
-
-        return;
-
-    }
-
-
-    const container =
-        document.getElementById("trendingStories");
-
-    if (!container) return;
-
-
-    if (!data || data.length === 0) {
-
-        container.innerHTML = `
-            <p>No Trending Stories</p>
-        `;
-
-        return;
-
-    }
-
-
-    container.innerHTML = "";
-
-
-    data.forEach(article => {
-
-        container.innerHTML += `
-
-            <div class="mini-news">
-
-                <span>
-                    ${article.category || "News"}
-                </span>
-
-                <p>
-
-                    <a href="article.html?slug=${article.slug}">
-                        ${article.title}
-                    </a>
-
-                </p>
-
-            </div>
-
-        `;
-
-    });
-
-}
-
-
-// ======================================
-// LATEST BY CATEGORY
-// ======================================
-
-async function loadChannels() {
-
-    const categories = [
-        "Politics",
-        "Business",
-        "Technology",
-        "Sports",
-        "Entertainment"
+async function loadRows() {
+    const categories = ["Politics", "Business", "Technology", "Sports", "Entertainment"];
+    const container = document.getElementById("channelsContainer");
+    const rows = [
+        ["Trending", "is_trending", "homeTrending"],
+        ["Latest Videos", "is_video", "homeVideos", "videos.html"],
+        ["Editor’s Picks", "is_featured", "homePicks"],
+        ...categories.map(name => [name, "category", null, name.toLowerCase() + ".html"])
     ];
-
-
-    const container =
-        document.getElementById("channelsContainer");
-
-    if (!container) return;
-
-
-    container.innerHTML = "";
-
-
-    for (const category of categories) {
-
-        const { data, error } = await supabaseClient
-            .from("articles")
-            .select("*")
-            .eq("status", "Published")
-            .eq("category", category)
-            .order("publish_date", {
-                ascending: false
-            })
-            .limit(15);
-
-
-        if (error) {
-
-            console.error(
-                `${category} error:`,
-                error
-            );
-
-            continue;
-
-        }
-
-
-        if (!data || !data.length) continue;
-
-
-        let html = `
-
-            <div class="channel-row">
-
-                <div class="channel-header">
-
-                    <h3>
-                        ${category}
-                    </h3>
-
-                    <a href="${category.toLowerCase()}.html">
-                        View All →
-                    </a>
-
-                </div>
-
-
-                <button class="slider-arrow prev">
-                    &#10094;
-                </button>
-
-
-                <div class="headline-slider">
-
-        `;
-
-
-        data.forEach(article => {
-
-            html += `
-
-                <a
-                    class="headline-card"
-                    href="article.html?slug=${article.slug}"
-                >
-
-                    <span>
-                        ${article.category}
-                    </span>
-
-                    <h4>
-                        ${article.title}
-                    </h4>
-
-                    <p>
-                        ${new Date(
-                            article.publish_date
-                        ).toLocaleDateString()}
-                    </p>
-
-                </a>
-
-            `;
-
-        });
-
-
-        html += `
-
-                </div>
-
-
-                <button class="slider-arrow next">
-                    &#10095;
-                </button>
-
-            </div>
-
-        `;
-
-
-        container.innerHTML += html;
-
-    }
-
-
-    // ==================================
-    // CATEGORY SLIDER ARROWS
-    // ==================================
-
-    document
-        .querySelectorAll(".channel-row")
-        .forEach(row => {
-
-            const slider =
-                row.querySelector(
-                    ".headline-slider"
-                );
-
-
-            const next =
-                row.querySelector(".next");
-
-
-            const prev =
-                row.querySelector(".prev");
-
-
-            if (next) {
-
-                next.onclick = () => {
-
-                    slider.scrollBy({
-                        left: 300,
-                        behavior: "smooth"
-                    });
-
-                };
-
-            }
-
-
-            if (prev) {
-
-                prev.onclick = () => {
-
-                    slider.scrollBy({
-                        left: -300,
-                        behavior: "smooth"
-                    });
-
-                };
-
-            }
-
-        });
-
+    await Promise.all(rows.map(async ([name, field, id, url]) => {
+        const section = id ? document.getElementById(id) : document.createElement("section");
+        if (!id) container.append(section);
+        const { data, error } = await published().eq(field, id ? true : name).limit(15);
+        if (field === "is_trending") desktopHomepage.feed("trending", data, error);
+        if (error) return console.warn(name, error.message);
+        const items = field === "is_video" ? data.filter(item => getYouTubeId(item.video_url)) : data;
+        // Give featured stories beyond the five hero slots first billing here.
+        if (field === "is_featured" && items.length > 5) items.push(...items.splice(0, 5));
+        if (items.length) renderRow(section, name, items, url);
+    }));
 }
 
-
-// ======================================
-// FEATURED COVERAGE
-// ======================================
+function renderRow(section, name, stories, url) {
+    const header = document.createElement("div");
+    header.className = "row-heading";
+    const heading = document.createElement("h2");
+    heading.textContent = name;
+    header.append(heading);
+    if (url) {
+        const all = document.createElement("a");
+        all.href = url;
+        all.textContent = "View all";
+        all.setAttribute("aria-label", "View all " + name);
+        header.append(all);
+    }
+    const track = document.createElement("div");
+    track.className = "home-track";
+    const buttons = [-1, 1].map(direction => {
+        const button = document.createElement("button");
+        button.textContent = direction < 0 ? "‹" : "›";
+        button.setAttribute("aria-label", (direction < 0 ? "Previous " : "Next ") + name);
+        button.onclick = () => track.scrollBy({ left: direction * (track.firstElementChild.offsetWidth + 16) });
+        header.append(button);
+        return button;
+    });
+    for (const story of stories) {
+        const video = story.is_video && getYouTubeId(story.video_url);
+        const link = mobileStoryLink(story, video);
+        const media = document.createElement("div");
+        const image = document.createElement("img");
+        image.alt = "";
+        image.loading = "lazy";
+        const fallback = video ? `https://i.ytimg.com/vi/${video}/hqdefault.jpg` : "images/logo.png";
+        image.src = story.featured_image || fallback;
+        image.onerror = () => {
+            image.onerror = null;
+            image.src = fallback;
+        };
+        media.append(image);
+        if (video) {
+            const play = document.createElement("span");
+            play.className = "story-card-play";
+            play.textContent = "▶";
+            play.setAttribute("aria-label", "Watch video");
+            media.append(play);
+        }
+        const title = document.createElement("h3");
+        title.textContent = story.title;
+        link.replaceChildren(media, title);
+        const date = storyCardDate(story.publish_date);
+        if (date) link.append(date);
+        track.append(link);
+    }
+    section.replaceChildren(header, track);
+    section.hidden = false;
+    function updateButtons() {
+        const max = track.scrollWidth - track.clientWidth;
+        for (const button of buttons) button.hidden = max <= 1;
+        buttons[0].disabled = track.scrollLeft <= 1;
+        buttons[1].disabled = track.scrollLeft >= max - 1;
+    }
+    new ResizeObserver(updateButtons).observe(track);
+    track.addEventListener("scroll", updateButtons, { passive: true });
+}
 
 async function loadFeaturedCoverage() {
 
