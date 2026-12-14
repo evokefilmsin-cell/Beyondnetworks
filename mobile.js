@@ -107,6 +107,13 @@ desktopHeader.before(mobileChrome);
 document.body.classList.add("mobile-news-enabled");
 
 const categories = mobileChrome.querySelector(".mobile-categories");
+function updateCategoryEdges() {
+    categories.classList.toggle("fade-left", categories.scrollLeft > 1);
+    categories.classList.toggle("fade-right", categories.scrollWidth - categories.clientWidth - categories.scrollLeft > 1);
+}
+categories.addEventListener("scroll", updateCategoryEdges, { passive: true });
+new ResizeObserver(updateCategoryEdges).observe(categories);
+
 function positionActiveCategory() {
     const activeCategory = categories.querySelector("[aria-current]");
     if (mobileViewport.matches && activeCategory) {
@@ -229,11 +236,7 @@ function renderMobileHome(lead, stories, error, featuredStories = []) {
         const link = mobileStoryLink(story, story.is_video && !!getYouTubeId(story.video_url));
         link.className = featured ? "mobile-lead-card" : "mobile-feed-card";
 
-        const image = document.createElement("img");
-        image.src = story.featured_image || logo.getAttribute("src");
-        image.alt = "";
-        image.loading = featured ? "eager" : "lazy";
-        image.addEventListener("error", () => { image.src = logo.getAttribute("src"); }, { once: true });
+        const image = homeImage(story, featured);
 
         const copy = document.createElement("div");
         const category = document.createElement("span");

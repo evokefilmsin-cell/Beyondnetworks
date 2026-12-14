@@ -9,7 +9,7 @@
     const moreUpdates = document.getElementById("desktopMoreUpdates");
     const feedButtons = document.querySelectorAll(".desktop-update-switch button");
     const desktopViewport = matchMedia("(min-width: 768px)");
-    const fallbackImage = document.querySelector(".topbar .logo img").src;
+
 
     let otherStories = [];
     let featuredReady = false;
@@ -22,14 +22,6 @@
         link.href = `${story.is_video && getYouTubeId(story.video_url) ? "video" : "article"}.html?slug=${encodeURIComponent(story.slug)}`;
         if (className) link.className = className;
         return link;
-    }
-
-    function storyImage(story) {
-        const image = document.createElement("img");
-        image.src = story.featured_image || fallbackImage;
-        image.alt = "";
-        image.addEventListener("error", () => { image.src = fallbackImage; }, { once: true });
-        return image;
     }
 
     function storyCopy(story, headingTag) {
@@ -50,7 +42,7 @@
         date.className = "story-card-date";
         date.textContent = homeStoryMeta(story);
         copy.append(date);
-        link.append(storyImage(story), copy);
+        link.append(homeImage(story), copy);
         return link;
     }
 
@@ -69,7 +61,7 @@
         read.setAttribute("aria-label", `${read.textContent}: ${story.title}`);
         copy.append(read);
 
-        slide.append(storyImage(story), copy);
+        slide.append(homeImage(story, true), copy);
         return slide;
     }
 
@@ -101,7 +93,7 @@
                 meta.textContent = homeStoryMeta(story);
                 copy.append(meta);
             }
-            link.append(storyImage(story), copy);
+            link.append(homeImage(story), copy);
             return link;
         }));
     }
