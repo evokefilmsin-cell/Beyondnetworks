@@ -9,6 +9,11 @@ Desk.ready.then(async ({edit,publish,uid,role})=>{
     const form=$('story');
     form.onsubmit=e=>e.preventDefault();
     form.inert=true;
+    const metadata=await Desk.supportsMetadata();
+    if(!metadata){
+        Desk.metadataFields.forEach(k=>$(k).disabled=true);
+        $('language').closest('label').before('Language, tags, alt text and captions will be available after the database update.');
+    }
     $('category').innerHTML=options(categories);
     $('brand').innerHTML=options(brands);
     $('placement').hidden=$('publishBtn').hidden=!publish;
@@ -50,7 +55,7 @@ Desk.ready.then(async ({edit,publish,uid,role})=>{
         $('words').textContent=count+' words · '+Math.max(1,Math.ceil(count/220))+' min read';
         const checks=[['SEO title, 1–60 characters',$('seo_title').value.trim()&&$('seo_title').value.length<=60],
             ['Description, 1–160 characters',$('meta_description').value.trim()&&$('meta_description').value.length<=160],
-            ['Image and alternative text',!$('photo').hidden&&$('image_alt').value.trim()],['URL slug',$('slug').value.trim()]];
+            [metadata?'Image and alternative text':'Image',!$('photo').hidden&&(!metadata||$('image_alt').value.trim())],['URL slug',$('slug').value.trim()]];
         $('checks').innerHTML=checks.map(([v,ok])=>`<small class="${ok?'good':''}">${ok?'✓':'○'} ${v}</small>`).join('');
     }
     function populate(s){
@@ -180,6 +185,7 @@ Desk.ready.then(async ({edit,publish,uid,role})=>{
         story.publish_date=status==='Draft'?null:status==='Scheduled'?new Date(story.when).toISOString():
             original.status==='Published'?original.publish_date:new Date().toISOString();
         delete story.when;
+        if(!metadata)Desk.metadataFields.forEach(k=>delete story[k]);
         story.updated_at=new Date().toISOString();
         busy=true;form.inert=true;$('saveState').textContent='Saving…';
         try{

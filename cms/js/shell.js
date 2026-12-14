@@ -78,5 +78,11 @@ const Desk = (() => {
         return {role,uid:session.user.id,edit:['admin','editor','reporter'].includes(role),publish:['admin','editor'].includes(role)};
     })();
     function fail(e){toast(e.message || 'Unable to load newsroom.')}
-    return {page,$,esc,icon,options,categories,brands,day,date,toast,modal,theme,ready,preview,fail};
+    const metadataFields=['tags','language','image_alt','image_caption'];
+    async function supportsMetadata(){
+        const {error}=await supabaseClient.from('articles').select(metadataFields.join(',')).range(0,0);
+        if(error && !['42703','PGRST204'].includes(error.code))throw error;
+        return !error;
+    }
+    return {metadataFields,supportsMetadata,page,$,esc,icon,options,categories,brands,day,date,toast,modal,theme,ready,preview,fail};
 })();

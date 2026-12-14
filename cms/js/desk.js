@@ -17,10 +17,11 @@ Desk.ready.then(async ({role,edit,publish,uid})=>{
         return;
     }
     surface.textContent='Loading newsroom…';
+    const metadata=await Desk.supportsMetadata();
     const records=[];
     for(let start=0;;start+=500){
         const {data,error}=await supabaseClient.from('articles')
-            .select('id,title,slug,author,brand,category,featured_image,status,updated_at,publish_date,is_video,is_featured,is_breaking,is_trending,language')
+            .select('id,title,slug,author,brand,category,featured_image,status,updated_at,publish_date,is_video,is_featured,is_breaking,is_trending'+(metadata?',language':''))
             .order('updated_at',{ascending:false}).order('id').range(start,start+499);
         if(error)throw error;
         records.push(...data);
@@ -99,6 +100,7 @@ Desk.ready.then(async ({role,edit,publish,uid})=>{
     <label>Updated on<input id="updated" type="date"></label><button id="clear">Reset</button></div>
     <div class="between"><label><input id="selectAll" type="checkbox"> <span id="count"></span></label><div class="actions" id="bulk"></div></div>
     <div id="list"></div><div class="between" id="pager"></div></section>`;
+    $('language').hidden=!metadata;
     $('find').value=params.get('q')||'';
     for(const key of ['category','status'])$(key).value=params.get(key)||'';
     let offset=0;
