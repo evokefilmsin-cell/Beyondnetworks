@@ -1,1596 +1,221 @@
-// ======================================
-// Beyond Networks CMS
-// editor.js
-// ======================================
-
-let editor;
-let editorUserRole = null;
-
-
-// ======================================
-// ROLE PERMISSIONS
-// ======================================
-
-async function checkEditorPermissions() {
-
-    editorUserRole = await getCurrentUserRole();
-
-    if (!editorUserRole) {
-        return false;
+Desk.ready.then(async ({edit,publish,uid,role})=>{
+    const {$,esc,options,categories,brands,day,date,modal,toast}=Desk;
+    if(!edit)return location.replace('dashboard.html');
+    const params=new URLSearchParams(location.search);
+    const copy=params.get('copy');
+    const id=params.get('id');
+    const fields=['title','summary','author','tags','slug','language','brand','category','seo_title','meta_description','canonical_url','social_title','social_description','image_alt','image_caption'];
+    const flags=['is_featured','is_breaking','is_trending','is_editor_pick','is_opinion'];
+    const form=$('story');
+    form.onsubmit=e=>e.preventDefault();
+    form.inert=true;
+    const metadata=await Desk.supportsMetadata();
+    if(!metadata){
+        Desk.metadataFields.forEach(k=>$(k).disabled=true);
+        $('language').closest('label').before('Language, tags, alt text and captions will be available after the database update.');
     }
-
-    // Viewer cannot create/edit articles
-    if (editorUserRole === "viewer") {
-
-        alert(
-            "You do not have permission to edit articles."
-        );
-
-        window.location.href = "dashboard.html";
-
-        return false;
-    }
-
-    // Video Editor cannot use the normal Article Editor
-    if (editorUserRole === "video_editor") {
-
-        alert(
-            "Video Editors can only manage videos."
-        );
-
-        window.location.href = "videos.html";
-
-        return false;
-    }
-
-    return true;
-}
-
-
-// ======================================
-// EDIT MODE
-// ======================================
-
-const params = new URLSearchParams(
-    window.location.search
-);
-
-const articleId = params.get("id");
-
-
-// ======================================
-// CKEDITOR
-// ======================================
-
-ClassicEditor
-    .create(
-        document.querySelector("#editor"),
-        {
-
-            toolbar: [
-                "heading",
-                "|",
-                "bold",
-                "italic",
-                "underline",
-                "|",
-                "bulletedList",
-                "numberedList",
-                "|",
-                "link",
-                "insertTable",
-                "blockQuote",
-                "imageUpload",
-                "|",
-                "undo",
-                "redo"
-            ]
-
+    $('category').innerHTML=options(categories);
+    $('brand').innerHTML=options(brands);
+    $('placement').hidden=$('publishBtn').hidden=!publish;
+    const editor=await ClassicEditor.create($('editor'),{toolbar:{shouldNotGroupWhenFull:true,items:['heading','bold','italic','link','bulletedList','numberedList','insertTable','blockQuote','undo','redo']}});
+    let original={},dirty=false,busy=false,loading=false,timer,manualSlug=!!id;
+    const key='beyond-editor:'+uid+':'+(id||copy&&'copy-'+copy||'new');
+    if(id||copy){
+        const {data,error}=await supabaseClient.from('articles').select('*').eq('id',id||copy).single();
+        if(error||!data||data.is_video||data.status==='Trash')throw Error('This story cannot be edited here.');
+        if(id&&!publish&&(data.status!=='Draft'||data.created_by!==uid))throw Error('You can edit only your own drafts.');
+        original=data;
+        if(copy&&!id){
+            original={...data,title:'Copy of '+data.title,slug:'',canonical_url:'',status:'Draft',publish_date:null};
+            flags.forEach(k=>original[k]=false);
         }
-    )
-
-    .then(async newEditor => {
-
-        editor = newEditor;
-
-        // If editing existing article
-        if (articleId) {
-
-            await loadArticle(articleId);
-
-        }
-
-    })
-
-    .catch(error => {
-
-        console.error(
-            "CKEditor error:",
-            error
-        );
-
+    }
+    $('mode').textContent=id?'Edit · '+original.status:copy?'Duplicate article':'New article';
+    if(original.status==='Published')$('publishBtn').textContent='Update live';
+    const segmenter=new Intl.Segmenter(undefined,{granularity:'grapheme'});
+    const titleLength=()=>Array.from(segmenter.segment($('title').value)).length;
+    const slugify=t=>t.toLowerCase().normalize('NFC').replace(/[^\p{L}\p{N}\p{M}]+/gu,'-').replace(/^-|-$/g,'');
+    function cover(src){
+        $('photo').hidden=!src;
+        if(src)$('cover').src=src;
+        else $('cover').removeAttribute('src');
+    }
+    function snapshot(){
+        const s={content:editor.getData(),featured_image:$('cover').getAttribute('src')||'',when:$('when').value};
+        fields.forEach(k=>s[k]=$(k).value.trim());
+        flags.forEach(k=>s[k]=$(k).checked);
+        return s;
+    }
+    function refresh(){
+        const n=titleLength();
+        $('counter').textContent=n+' / 150';
+        $('title').setCustomValidity(n>150?'Please shorten the headline to 150 characters.':'');
+        $('counter').classList.toggle('bad',n>150);
+        const count=editor.getData().replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').trim().match(/\S+/g)?.length||0;
+        $('words').textContent=count+' words · '+Math.max(1,Math.ceil(count/220))+' min read';
+        const checks=[['SEO title, 1–60 characters',$('seo_title').value.trim()&&$('seo_title').value.length<=60],
+            ['Description, 1–160 characters',$('meta_description').value.trim()&&$('meta_description').value.length<=160],
+            [metadata?'Image and alternative text':'Image',!$('photo').hidden&&(!metadata||$('image_alt').value.trim())],['URL slug',$('slug').value.trim()]];
+        $('checks').innerHTML=checks.map(([v,ok])=>`<small class="${ok?'good':''}">${ok?'✓':'○'} ${v}</small>`).join('');
+    }
+    function populate(s){
+        loading=true;
+        fields.forEach(k=>$(k).value=s[k]||'');
+        $('language').value=s.language||(s.title&&/[\u0C00-\u0C7F]/.test(s.title)?'Telugu':s.title?'English':localStorage.getItem('desk-lang')||'English');
+        $('category').value=s.category||'News';
+        $('brand').value=s.brand||'Beyond News';
+        if(!s.slug)$('slug').value=slugify(s.title||'');
+        flags.forEach(k=>$(k).checked=!!s[k]);
+        editor.setData(s.content||'');
+        cover(s.featured_image);
+        const t=new Date(s.publish_date);
+        $('when').value=s.when??(s.publish_date?day(t)+'T'+t.toTimeString().slice(0,5):'');
+        loading=false;refresh();
+    }
+    // Keep recovery snapshots in this browser only, scoped to the signed-in account.
+    const db=await new Promise((resolve,reject)=>{
+        const req=indexedDB.open('beyond-writing',1);
+        req.onupgradeneeded=()=>req.result.createObjectStore('stories');
+        req.onsuccess=()=>resolve(req.result);
+        req.onerror=()=>reject(req.error);
     });
-
-
-// ======================================
-// ELEMENTS
-// ======================================
-
-const brand =
-    document.getElementById("brand");
-
-const title =
-    document.getElementById("title");
-
-const slug =
-    document.getElementById("slug");
-
-const summary =
-    document.getElementById("summary");
-
-const category =
-    document.getElementById("category");
-
-const author =
-    document.getElementById("author");
-
-
-// --------------------------------------
-// SEO
-// --------------------------------------
-
-const seoTitle =
-    document.getElementById("seoTitle");
-
-const metaDescription =
-    document.getElementById("metaDescription");
-
-const canonicalUrl =
-    document.getElementById("canonicalUrl");
-
-
-// --------------------------------------
-// SOCIAL MEDIA
-// --------------------------------------
-
-const socialTitle =
-    document.getElementById("socialTitle");
-
-const socialDescription =
-    document.getElementById("socialDescription");
-
-
-// --------------------------------------
-// FEATURED IMAGE
-// --------------------------------------
-
-const featuredImage =
-    document.getElementById("featuredImage");
-
-const imagePreview =
-    document.getElementById("imagePreview");
-
-const featuredImageUrl =
-    document.getElementById("featuredImageUrl");
-
-
-// --------------------------------------
-// MEDIA LIBRARY
-// --------------------------------------
-
-const chooseMediaBtn =
-    document.getElementById("chooseMediaBtn");
-
-const mediaPickerSearch =
-    document.getElementById("mediaPickerSearch");
-
-const mediaPickerGrid =
-    document.getElementById("mediaPickerGrid");
-
-const mediaPickerModalElement =
-    document.getElementById("mediaPickerModal");
-
-
-// --------------------------------------
-// PUBLISHING
-// --------------------------------------
-
-const publishBtn =
-    document.getElementById("publishBtn");
-
-const draftBtn =
-    document.getElementById("draftBtn");
-
-const scheduleBtn =
-    document.getElementById("scheduleBtn");
-
-const previewBtn =
-    document.getElementById("previewBtn");
-
-const publishDate =
-    document.getElementById("publishDate");
-
-const breakingNews =
-    document.getElementById("breakingNews");
-
-const featuredStory =
-    document.getElementById("featuredStory");
-
-const trendingStory =
-    document.getElementById("trendingStory");
-
-const statusInfo =
-    document.getElementById("statusInfo");
-
-
-// ======================================
-// DEBUG
-// ======================================
-
-console.log(
-    "Draft button:",
-    draftBtn
-);
-
-console.log(
-    "Schedule button:",
-    scheduleBtn
-);
-
-console.log(
-    "Preview button:",
-    previewBtn
-);
-
-console.log(
-    "Publish button:",
-    publishBtn
-);
-
-
-// ======================================
-// SLUG GENERATOR
-// ======================================
-
-function createSlug(text) {
-
-    return text
-        .toLowerCase()
-        .trim()
-        .replace(/[^\w\s-]/g, "")
-        .replace(/\s+/g, "-")
-        .replace(/--+/g, "-");
-
-}
-
-
-// ======================================
-// TITLE → SLUG
-// ======================================
-
-const articleTitleLimit = 150;
-const titleSegmenter = typeof Intl.Segmenter === "function" ?
-    new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null;
-
-function validateArticleTitle() {
-    const value = title.value;
-    const count = titleSegmenter ? [...titleSegmenter.segment(value)].length : Array.from(value).length;
-    const overLimit = count > articleTitleLimit;
-    const message = overLimit ? `Shorten the title to ${articleTitleLimit} characters or fewer.` : "";
-    const hint = document.getElementById("articleTitleLimit");
-    hint.textContent = `${count} / ${articleTitleLimit} characters${message ? ". " + message : ""}`;
-    hint.classList.toggle("text-danger", overLimit);
-    title.setCustomValidity(message);
-    return !overLimit;
-}
-
-if (title) {
-    title.addEventListener("input", () => {
-        slug.value = createSlug(title.value);
-        validateArticleTitle();
-    });
-}
-
-// ======================================
-// MEDIA LIBRARY
-// ======================================
-
-let mediaPickerFiles = [];
-
-
-// --------------------------------------
-// Upload New Image
-// --------------------------------------
-
-if (featuredImage) {
-
-    featuredImage.addEventListener(
-        "change",
-        () => {
-
-            const file =
-                featuredImage.files[0];
-
-            if (!file) {
-                return;
-            }
-
-            // Clear Media Library selection
-            if (featuredImageUrl) {
-
-                featuredImageUrl.value =
-                    "";
-
-            }
-
-            // Show preview
-            if (imagePreview) {
-
-                imagePreview.src =
-                    URL.createObjectURL(file);
-
-                imagePreview.style.display =
-                    "block";
-
-            }
-
-            // Show file name
-            const selectedMediaName =
-                document.getElementById(
-                    "selectedMediaName"
-                );
-
-            if (selectedMediaName) {
-
-                selectedMediaName.textContent =
-                    file.name;
-
-            }
-
-        }
-    );
-
-}
-
-
-// --------------------------------------
-// Open Media Library
-// --------------------------------------
-
-if (chooseMediaBtn) {
-
-    chooseMediaBtn.addEventListener(
-        "click",
-        openMediaPicker
-    );
-
-}
-
-
-// --------------------------------------
-// Load Media
-// --------------------------------------
-
-async function openMediaPicker() {
-
-    if (!mediaPickerModalElement) {
-        return;
+    function store(value,name=key){
+        return new Promise((resolve,reject)=>{
+            const tx=db.transaction('stories',value?'readwrite':'readonly');
+            const bucket=tx.objectStore('stories');
+            const req=value?bucket.put(value,name):bucket.get(name);
+            tx.oncomplete=()=>resolve(req.result);
+            tx.onabort=()=>reject(tx.error);
+        });
     }
-
-    if (mediaPickerGrid) {
-
-        mediaPickerGrid.innerHTML = `
-            <div class="text-center text-secondary p-4">
-                Loading media...
-            </div>
-        `;
-
+    const sessionId=crypto.randomUUID();
+    let history=await store()||[];
+    async function checkpoint(){
+        if(!dirty||busy)return;
+        const entry={at:Date.now(),story:snapshot(),pending:true};
+        if(history[0]?.pending&&entry.at-history[0].at<30000 && history[0].session===sessionId) history.shift();
+        entry.session=sessionId;
+        history=[entry,...history].slice(0,10);
+        try{await store(history);$('saveState').textContent='Saved on device · '+date(entry.at)}
+        catch{$('saveState').textContent='Autosave failed. Save a draft now.'}
     }
-
-
-    const {
-        data,
-        error
-    } = await supabaseClient
-        .storage
-        .from("news-images")
-        .list(
-            "",
-            {
-                limit: 1000,
-                sortBy: {
-                    column: "created_at",
-                    order: "desc"
-                }
-            }
-        );
-
-
-    if (error) {
-
-        console.error(
-            "Media loading error:",
-            error
-        );
-
-        if (mediaPickerGrid) {
-
-            mediaPickerGrid.innerHTML = `
-                <div class="alert alert-danger">
-                    Failed to load media.
-                </div>
-            `;
-
-        }
-
-        return;
+    function change(){
+        if(loading||busy)return;
+        dirty=true;refresh();$('saveState').textContent='Unsaved changes';
+        clearTimeout(timer);timer=setTimeout(checkpoint,1000);
     }
-
-
-    mediaPickerFiles =
-        data || [];
-
-
-    renderMediaPicker(
-        mediaPickerFiles
-    );
-
-
-    const modal =
-        new bootstrap.Modal(
-            mediaPickerModalElement
-        );
-
-
-    modal.show();
-
-}
-
-
-// --------------------------------------
-// Render Media Picker
-// --------------------------------------
-
-function renderMediaPicker(files) {
-
-    if (!mediaPickerGrid) {
-        return;
+    populate(original);
+    $('saveState').textContent='Ready · autosave on this device';
+    form.inert=false;
+    function revisions(){
+        const d=modal('Device history','<p>Up to 10 checkpoints in this browser. Restore into the editor, then save explicitly.</p>'+history.map((h,i)=>`<button class="revision" data-rev="${i}">${date(h.at)} · ${esc(h.story.title||'Untitled')}</button>`).join(''));
+        d.querySelectorAll('[data-rev]').forEach(button=>button.onclick=()=>{
+            populate(history[button.dataset.rev].story);manualSlug=true;change();d.close();
+        });
     }
-
-    mediaPickerGrid.innerHTML = "";
-
-
-    if (!files.length) {
-
-        mediaPickerGrid.innerHTML = `
-            <div class="text-center text-secondary p-4">
-                No images found.
-            </div>
-        `;
-
-        return;
-    }
-
-
-    files.forEach(file => {
-
-        if (!file.name) {
-            return;
-        }
-
-
-        const {
-            data
-        } = supabaseClient
-            .storage
-            .from("news-images")
-            .getPublicUrl(
-                file.name
-            );
-
-
-        const imageUrl =
-            data.publicUrl;
-
-
-        mediaPickerGrid.innerHTML += `
-
-        <div
-            class="media-picker-item"
-            style="
-                background:#16181a;
-                border:1px solid #343a40;
-                border-radius:10px;
-                overflow:hidden;
-                cursor:pointer;
-                transition:0.2s;
-            "
-            onclick="selectMediaImage(
-                '${escapeMediaUrl(imageUrl)}',
-                '${escapeMediaName(file.name)}'
-            )"
-        >
-
-            <img
-                src="${imageUrl}"
-                alt="${file.name}"
-                style="
-                    width:100%;
-                    height:130px;
-                    object-fit:cover;
-                    display:block;
-                "
-            >
-
-            <div
-                style="
-                    padding:8px;
-                    color:#fff;
-                    font-size:13px;
-                    white-space:nowrap;
-                    overflow:hidden;
-                    text-overflow:ellipsis;
-                "
-                title="${file.name}"
-            >
-                ${file.name}
-            </div>
-
-        </div>
-
-        `;
-
-    });
-
-}
-
-
-// --------------------------------------
-// Search Media
-// --------------------------------------
-
-if (mediaPickerSearch) {
-
-    mediaPickerSearch.addEventListener(
-        "input",
-        () => {
-
-            const search =
-                mediaPickerSearch.value
-                    .trim()
-                    .toLowerCase();
-
-
-            const filtered =
-                mediaPickerFiles.filter(
-                    file =>
-                        file.name
-                            .toLowerCase()
-                            .includes(search)
-                );
-
-
-            renderMediaPicker(
-                filtered
-            );
-
-        }
-    );
-
-}
-
-
-// --------------------------------------
-// Select Existing Image
-// --------------------------------------
-
-function selectMediaImage(
-    imageUrl,
-    fileName
-) {
-
-    // Clear direct file upload
-    if (featuredImage) {
-
-        featuredImage.value = "";
-
-    }
-
-
-    // Store Media Library URL
-    if (featuredImageUrl) {
-
-        featuredImageUrl.value =
-            imageUrl;
-
-    }
-
-
-    // Show preview
-    if (imagePreview) {
-
-        imagePreview.src =
-            imageUrl;
-
-        imagePreview.style.display =
-            "block";
-
-    }
-
-
-    // Show file name
-    const selectedMediaName =
-        document.getElementById(
-            "selectedMediaName"
-        );
-
-
-    if (selectedMediaName) {
-
-        selectedMediaName.textContent =
-            fileName;
-
-    }
-
-
-    // Close modal
-    if (mediaPickerModalElement) {
-
-        const modal =
-            bootstrap.Modal.getInstance(
-                mediaPickerModalElement
-            );
-
-
-        if (modal) {
-
-            modal.hide();
-
-        }
-
-    }
-
-}
-
-
-// --------------------------------------
-// Safe Values
-// --------------------------------------
-
-function escapeMediaUrl(value) {
-
-    return String(value)
-        .replace(/\\/g, "\\\\")
-        .replace(/'/g, "\\'");
-
-}
-
-
-function escapeMediaName(value) {
-
-    return String(value)
-        .replace(/\\/g, "\\\\")
-        .replace(/'/g, "\\'");
-
-}
-
-
-// ======================================
-// LOAD EXISTING ARTICLE
-// ======================================
-
-async function loadArticle(id) {
-
-    const {
-        data,
-        error
-    } = await supabaseClient
-
-        .from("articles")
-
-        .select("*")
-
-        .eq("id", id)
-
-        .single();
-
-
-    if (error) {
-
-        console.error(
-            "Article loading error:",
-            error
-        );
-
-        return;
-
-    }
-
-
-    // ----------------------------------
-    // Publish Date
-    // ----------------------------------
-
-    if (data.publish_date) {
-
-        publishDate.value =
-            new Date(
-                data.publish_date
-            )
-            .toISOString()
-            .slice(0, 16);
-
-    }
-
-
-    // ----------------------------------
-    // Basic Article Fields
-    // ----------------------------------
-
-    title.value =
-        data.title || "";
-    validateArticleTitle();
-
-
-    slug.value =
-        data.slug || "";
-
-
-    summary.value =
-        data.summary || "";
-
-
-    category.value =
-        data.category || "News";
-
-
-    author.value =
-        data.author || "";
-
-
-    brand.value =
-        data.brand || "Beyond News";
-
-
-    // ----------------------------------
-    // Homepage Options
-    // ----------------------------------
-
-    breakingNews.checked =
-        !!data.is_breaking;
-
-
-    featuredStory.checked =
-        !!data.is_featured;
-
-
-    trendingStory.checked =
-        !!data.is_trending;
-
-
-    // ----------------------------------
-    // Status
-    // ----------------------------------
-
-    statusInfo.innerHTML = `
-        <strong>Status:</strong>
-        ${data.status || "Draft"}
-    `;
-
-
-    // ----------------------------------
-    // SEO
-    // ----------------------------------
-
-    seoTitle.value =
-        data.seo_title || "";
-
-
-    metaDescription.value =
-        data.meta_description || "";
-
-
-    canonicalUrl.value =
-        data.canonical_url || "";
-
-
-    // ----------------------------------
-    // SOCIAL MEDIA
-    // ----------------------------------
-
-    socialTitle.value =
-        data.social_title || "";
-
-
-    socialDescription.value =
-        data.social_description || "";
-
-
-    // ----------------------------------
-    // CKEDITOR CONTENT
-    // ----------------------------------
-
-    editor.setData(
-        data.content || ""
-    );
-
-
-    // ----------------------------------
-    // FEATURED IMAGE
-    // ----------------------------------
-
-    if (data.featured_image) {
-
-        imagePreview.src =
-            data.featured_image;
-
-
-        imagePreview.style.display =
-            "block";
-
-
-        if (featuredImageUrl) {
-
-            featuredImageUrl.value =
-                data.featured_image;
-
-        }
-
-
-        const selectedMediaName =
-            document.getElementById(
-                "selectedMediaName"
-            );
-
-
-        if (selectedMediaName) {
-
-            selectedMediaName.textContent =
-                "Existing featured image";
-
-        }
-
-    }
-
-}
-
-
-// ======================================
-// PUBLISH BUTTONS
-// ======================================
-
-if (draftBtn) {
-
-    draftBtn.addEventListener(
-        "click",
-        () => {
-
-            console.log(
-                "Draft clicked"
-            );
-
-            saveArticle("Draft");
-
-        }
-    );
-
-}
-
-
-if (scheduleBtn) {
-
-    scheduleBtn.addEventListener(
-        "click",
-        () => {
-
-            console.log(
-                "Schedule clicked"
-            );
-
-            saveArticle("Scheduled");
-
-        }
-    );
-
-}
-
-
-if (publishBtn) {
-
-    publishBtn.addEventListener(
-        "click",
-        () => {
-
-            console.log(
-                "Publish clicked"
-            );
-
-            saveArticle("Published");
-
-        }
-    );
-
-}
-
-
-if (previewBtn) {
-
-    previewBtn.addEventListener(
-        "click",
-        previewArticle
-    );
-
-}
-
-
-// ======================================
-// APPLY EDITOR PERMISSIONS
-// ======================================
-
-async function applyEditorPermissions() {
-
-    const allowed =
-        await checkEditorPermissions();
-
-
-    if (!allowed) {
-
-        return;
-
-    }
-
-
-    // ----------------------------------
-    // REPORTER
-    // ----------------------------------
-
-    if (
-        editorUserRole === "reporter"
-    ) {
-
-        if (publishBtn) {
-
-            publishBtn.style.display =
-                "none";
-
-        }
-
-
-        if (scheduleBtn) {
-
-            scheduleBtn.style.display =
-                "none";
-
-        }
-
-
-        if (draftBtn) {
-
-            draftBtn.textContent =
-                "Save Draft";
-
-        }
-
-    }
-
-
-    // ----------------------------------
-    // ADMIN / EDITOR
-    // ----------------------------------
-
-    if (
-        editorUserRole === "admin" ||
-        editorUserRole === "editor"
-    ) {
-
-        if (publishBtn) {
-
-            publishBtn.style.display =
-                "";
-
-        }
-
-
-        if (scheduleBtn) {
-
-            scheduleBtn.style.display =
-                "";
-
-        }
-
-    }
-
-}
-
-
-// ======================================
-// SAVE ARTICLE
-// ======================================
-
-async function saveArticle(status) {
-    if (!validateArticleTitle()) {
-        title.reportValidity();
-        return;
-    }
-
-
-    // ----------------------------------
-    // Make sure role is known
-    // ----------------------------------
-
-    if (!editorUserRole) {
-
-        editorUserRole =
-            await getCurrentUserRole();
-
-    }
-
-
-    // ----------------------------------
-    // REPORTER RESTRICTION
-    // ----------------------------------
-
-    if (
-        editorUserRole === "reporter"
-    ) {
-
-        if (status !== "Draft") {
-
-            alert(
-                "Reporters can only save draft articles."
-            );
-
-            return;
-
-        }
-
-    }
-
-
-    // ----------------------------------
-    // VIEWER RESTRICTION
-    // ----------------------------------
-
-    if (
-        editorUserRole === "viewer"
-    ) {
-
-        alert(
-            "You do not have permission to edit articles."
-        );
-
-        return;
-
-    }
-
-
-    // ----------------------------------
-    // VIDEO EDITOR RESTRICTION
-    // ----------------------------------
-
-    if (
-        editorUserRole === "video_editor"
-    ) {
-
-        alert(
-            "Video Editors cannot create normal articles."
-        );
-
-        return;
-
-    }
-
-
-    console.log(
-        "🚀 saveArticle started"
-    );
-
-
-    // ----------------------------------
-    // CURRENT USER
-    // ----------------------------------
-
-    const {
-        data: {
-            user
-        },
-        error: userError
-    } = await supabaseClient
-        .auth
-        .getUser();
-
-
-    if (
-        userError ||
-        !user
-    ) {
-
-        alert(
-            "You must be logged in to create an article."
-        );
-
-        window.location.href =
-            "index.html";
-
-        return;
-
-    }
-
-
-    console.log(
-        "Logged-in user:",
-        user.id
-    );
-
-
-    // ----------------------------------
-    // CONTENT
-    // ----------------------------------
-
-    const content =
-        editor.getData();
-
-
-    // ----------------------------------
-    // IMAGE
-    // ----------------------------------
-
-    let imageUrl = "";
-
-
-    if (
-        featuredImageUrl &&
-        featuredImageUrl.value
-    ) {
-
-        // Existing Media Library image
-
-        imageUrl =
-            featuredImageUrl.value;
-
-    }
-
-    else if (
-        articleId &&
-        imagePreview &&
-        imagePreview.src &&
-        imagePreview.src !==
-            window.location.href
-    ) {
-
-        // Existing article image
-
-        imageUrl =
-            imagePreview.src;
-
-    }
-
-
-    // ----------------------------------
-    // PUBLISH TIME
-    // ----------------------------------
-
-    let publishTime = null;
-
-
-    // Published immediately
-    if (
-        status === "Published"
-    ) {
-
-        publishTime =
-            new Date().toISOString();
-
-    }
-
-
-    // Scheduled
-    if (
-        status === "Scheduled"
-    ) {
-
-        if (!publishDate.value) {
-
-            alert(
-                "Please choose a publish date."
-            );
-
-            return;
-
-        }
-
-
-        // Convert local datetime to UTC
-        publishTime =
-            new Date(
-                publishDate.value
-            ).toISOString();
-
-    }
-
-
-    // ----------------------------------
-    // UPLOAD NEW FEATURED IMAGE
-    // ----------------------------------
-
-    if (
-        featuredImage &&
-        featuredImage.files.length > 0
-    ) {
-
-        const file =
-            featuredImage.files[0];
-
-
-        const fileName =
-            Date.now() +
-            "-" +
-            file.name;
-
-
-        const {
-            error: uploadError
-        } = await supabaseClient
-            .storage
-            .from("news-images")
-            .upload(
-                fileName,
-                file
-            );
-
-
-        if (uploadError) {
-
-            alert(
-                uploadError.message
-            );
-
-            return;
-
-        }
-
-
-        const {
-            data
-        } = supabaseClient
-            .storage
-            .from("news-images")
-            .getPublicUrl(
-                fileName
-            );
-
-
-        imageUrl =
-            data.publicUrl;
-
-    }
-
-
-    // ----------------------------------
-    // UPDATE STATUS DISPLAY
-    // ----------------------------------
-
-    statusInfo.innerHTML = `
-        <strong>Status:</strong>
-        ${status}
-    `;
-
-
-    // ==================================
-    // ARTICLE OBJECT
-    // ==================================
-
-    const article = {
-
-        title:
-            title.value,
-
-        slug:
-            slug.value,
-
-        summary:
-            summary.value,
-
-        content:
-            content,
-
-        brand:
-            brand.value,
-
-        category:
-            category.value,
-
-        author:
-            author.value,
-
-        created_by:
-            user.id,
-
-        status:
-            status,
-
-        featured_image:
-            imageUrl,
-
-        // --------------------------------
-        // SEO
-        // --------------------------------
-
-        seo_title:
-            seoTitle.value.trim(),
-
-        meta_description:
-            metaDescription.value.trim(),
-
-        canonical_url:
-            canonicalUrl.value.trim(),
-
-        // --------------------------------
-        // SOCIAL MEDIA
-        // --------------------------------
-
-        social_title:
-            socialTitle.value.trim(),
-
-        social_description:
-            socialDescription.value.trim(),
-
-        // --------------------------------
-        // HOMEPAGE
-        // --------------------------------
-
-        is_breaking:
-            breakingNews.checked,
-
-        is_featured:
-            featuredStory.checked,
-
-        is_trending:
-            trendingStory.checked,
-
-        // --------------------------------
-        // PUBLISH
-        // --------------------------------
-
-        publish_date:
-            publishTime,
-
-        updated_at:
-            new Date()
-
+    $('historyBtn').onclick=revisions;
+    if(history[0]?.pending)revisions();
+    $('slug').oninput=()=>manualSlug=true;
+    $('title').oninput=()=>{if(!manualSlug)$('slug').value=slugify($('title').value)};
+    form.addEventListener('input',change);
+    editor.model.document.on('change:data',()=>{if(!loading)queueMicrotask(change)});
+    window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)checkpoint()});
+    $('remove').onclick=()=>{cover('');change()};
+    $('upload').onclick=()=>$('file').click();
+    $('file').onchange=()=>{
+        const file=$('file').files[0];
+        if(!file)return;
+        if(file.size>10000000||!['image/jpeg','image/png','image/webp'].includes(file.type))return toast('Use JPG, PNG or WebP under 10 MB.');
+        const reader=new FileReader();
+        reader.onload=()=>{cover(reader.result);change()};
+        reader.readAsDataURL(file);
     };
-
-
-    console.log(
-        "Article to save:",
-        article
-    );
-
-
-    // ==================================
-    // INSERT / UPDATE
-    // ==================================
-
-    let response;
-
-
-    if (articleId) {
-
-        // --------------------------------
-        // EDIT EXISTING ARTICLE
-        // --------------------------------
-
-        const updateArticle =
-            {
-                ...article
-            };
-
-
-        // Keep original created_by
-        delete updateArticle.created_by;
-
-
-        response =
-            await supabaseClient
-
-                .from("articles")
-
-                .update(
-                    updateArticle
-                )
-
-                .eq(
-                    "id",
-                    articleId
-                )
-
-                .select();
-
-    }
-
-    else {
-
-        // --------------------------------
-        // CREATE NEW ARTICLE
-        // --------------------------------
-
-        response =
-            await supabaseClient
-
-                .from("articles")
-
-                .insert([
-                    article
-                ])
-
-                .select();
-
-    }
-
-
-    const {
-        data,
-        error
-    } = response;
-
-
-    console.log(
-        "Saved article:",
-        data
-    );
-
-    console.log(
-        "Save error:",
-        error
-    );
-
-
-    // ==================================
-    // ERROR
-    // ==================================
-
-    if (error) {
-
-        console.error(
-            "Article save error:",
-            error
-        );
-
-        alert(
-            error.message
-        );
-
-        return;
-
-    }
-
-
-    // ==================================
-    // SUCCESS
-    // ==================================
-
-    if (
-        status === "Draft"
-    ) {
-
-        alert(
-            "Draft saved successfully."
-        );
-
-    }
-
-
-    if (
-        status === "Scheduled"
-    ) {
-
-        alert(
-            "Article scheduled successfully."
-        );
-
-    }
-
-
-    if (
-        status === "Published"
-    ) {
-
-        alert(
-            "Article published successfully."
-        );
-
-    }
-
-
-    // Return to Articles
-    window.location =
-        "articles.html";
-
-}
-
-
-// ======================================
-// PREVIEW ARTICLE
-// ======================================
-
-function previewArticle() {
-
-    const article = {
-
-        title:
-            title.value,
-
-        summary:
-            summary.value,
-
-        content:
-            editor.getData(),
-
-        category:
-            category.value,
-
-        author:
-            author.value,
-
-        // --------------------------------
-        // SEO
-        // --------------------------------
-
-        seoTitle:
-            seoTitle.value,
-
-        metaDescription:
-            metaDescription.value,
-
-        canonicalUrl:
-            canonicalUrl.value,
-
-        // --------------------------------
-        // SOCIAL
-        // --------------------------------
-
-        socialTitle:
-            socialTitle.value,
-
-        socialDescription:
-            socialDescription.value,
-
-        // --------------------------------
-        // IMAGE
-        // --------------------------------
-
-        image:
-            imagePreview.src,
-
-        publishDate:
-            publishDate.value
-
+    const bucket=supabaseClient.storage.from('news-images');
+    $('library').onclick=async()=>{
+        const d=modal('Media library','<input type="search" id="mediaQuery" placeholder="Search images"><div class="library" id="libraryGrid">Loading…</div>');
+        const {data,error}=await bucket.list('',{limit:1000,sortBy:{column:'created_at',order:'desc'}});
+        if(error)return toast(error.message);
+        const draw=()=>{
+            const items=data.filter(x=>x.name.toLowerCase().includes($('mediaQuery').value.toLowerCase())&&/\.(jpg|jpeg|webp|gif|png)$/i.test(x.name));
+            $('libraryGrid').replaceChildren();
+            if(!items.length)$('libraryGrid').textContent='No matching images.';
+            for(const item of items){
+                const src=bucket.getPublicUrl(item.name).data.publicUrl;
+                const btn=document.createElement('button');
+                btn.innerHTML=`<img loading="lazy" src="${esc(src)}" alt="${esc(item.name)}">`;
+                btn.onclick=()=>{cover(src);change();d.close()};
+                $('libraryGrid').append(btn);
+            }
+        };
+        $('mediaQuery').oninput=draw;draw();
     };
-
-
-    localStorage.setItem(
-        "previewArticle",
-        JSON.stringify(article)
-    );
-
-
-    window.open(
-        "article-preview.html",
-        "_blank"
-    );
-
-}
-
-
-// ======================================
-// INITIALIZE EDITOR PERMISSIONS
-// ======================================
-
-document.addEventListener(
-    "DOMContentLoaded",
-    async () => {
-
-        await applyEditorPermissions();
-
+    $('crop').onclick=async()=>{
+        const img=new Image();img.crossOrigin='anonymous';img.src=$('cover').src;
+        try{await img.decode()}catch{return toast('Upload the original to enable cropping.')}
+        const d=modal('Crop cover','<canvas id="canvas" width="1280" height="720"></canvas>'+['Zoom','Horizontal','Vertical'].map((label,i)=>`<label>${label}<input type="range" id="slider${i}" value="${i?50:0}"></label>`).join('')+'<button class="primary" id="applyCrop">Use crop</button>');
+        const canvas=$('canvas');
+        function draw(){
+            const scale=Math.max(1280/img.width,720/img.height)*(1+$('slider0').value/50);
+            const w=img.width*scale,h=img.height*scale;
+            canvas.getContext('2d').drawImage(img,(1280-w)*$('slider1').value/100,(720-h)*$('slider2').value/100,w,h);
+        }
+        d.querySelectorAll('input').forEach(input=>input.oninput=draw);
+        draw();$('applyCrop').onclick=()=>{cover(canvas.toDataURL('image/jpeg',.91));change();d.close()};
+    };
+    $('preview').onclick=()=>{
+        const d=modal('Article preview','<iframe title="Article preview" id="previewFrame"></iframe>',true);
+        const frame=$('previewFrame');
+        frame.onload=()=>frame.contentWindow.postMessage({article:snapshot()},location.origin);
+        frame.src='article-preview.html';
+    };
+    async function save(status){
+        if(busy||!form.reportValidity())return;
+        if(!publish&&status!=='Draft')return;
+        const story=snapshot();
+        if(!story.title||!story.slug||/[\s/?#]/.test(story.slug))return toast('Enter a headline and a valid URL slug.');
+        if(status!=='Draft'&&!editor.ui.getEditableElement().innerText.trim())return toast('Add article text first.');
+        if(status==='Scheduled'&&!(Date.parse(story.when)>Date.now()))return toast('Choose a future date and time.');
+        if(status==='Published'&&!confirm('Publish “'+story.title+'” on the public site?'))return;
+        if(original.status==='Published'&&status!=='Published'&&!confirm('This will remove the existing story from the live site. Continue?'))return;
+        if(id&&story.slug!==original.slug&&!confirm('Change the URL? Existing links may stop working.'))return;
+        if(!story.category||!story.brand)return toast('Select a category and brand.');
+        if(!publish)flags.forEach(k=>story[k]=false);
+        story.status=status;
+        story.publish_date=status==='Draft'?null:status==='Scheduled'?new Date(story.when).toISOString():
+            original.status==='Published'?original.publish_date:new Date().toISOString();
+        delete story.when;
+        if(!metadata)Desk.metadataFields.forEach(k=>delete story[k]);
+        story.updated_at=new Date().toISOString();
+        busy=true;form.inert=true;$('saveState').textContent='Saving…';
+        try{
+            if(story.featured_image.startsWith('data:')){
+                const blob=await (await fetch(story.featured_image)).blob();
+                const filename=crypto.randomUUID()+'.'+blob.type.split('/')[1];
+                const {error}=await bucket.upload(filename,blob);
+                if(error)throw error;
+                story.featured_image=bucket.getPublicUrl(filename).data.publicUrl;
+            }
+            const table=supabaseClient.from('articles');
+            let request;
+            if(id){
+                request=table.update(story).eq('id',id);
+                if(original.updated_at)request=request.eq('updated_at',original.updated_at);
+            }else request=table.insert([{...story,is_video:false,created_by:uid}]);
+            const {error,data}=await request.select('id');
+            if(error)throw error;
+            if(!data?.length)throw Error('Story changed or save denied. Reload before retrying.');
+            dirty=false;
+            clearTimeout(timer);
+            const revisions=[{at:Date.now(),story},...(id?[{at:Date.parse(original.updated_at)||Date.now(),story:original}]:[]),...history].slice(0,10);
+            try{
+                await store(revisions,'beyond-editor:'+uid+':'+data[0].id);
+                if(!id)await store(history.filter(h=>h.session!==sessionId).map(h=>({...h,pending:false})));
+            }catch{alert('Article saved. Device history could not be updated.')}
+            location.assign('articles.html');
+        }catch(e){busy=false;form.inert=false;$('saveState').textContent='Save failed';toast(e.message);checkpoint()}
     }
-);
+    $('draftBtn').onclick=()=>save('Draft');
+    $('publishBtn').onclick=()=>save('Published');
+    $('schedule').onclick=()=>save('Scheduled');
+}).catch(e=>{Desk.$('saveState').textContent='Editor unavailable';Desk.fail(e)});
