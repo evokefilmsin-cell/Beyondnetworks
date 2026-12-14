@@ -7,7 +7,7 @@ console.log("category.js loaded");
 const category =
     document.title.split("|")[0].trim();
 
-console.log("Current Category:", category);
+const categoryKey = category.replace(/[^a-zA-Z0-9]/g, "");
 
 
 // ======================================
@@ -115,7 +115,7 @@ function categoryStoryLink(story) {
 }
 
 async function loadFeaturedStory() {
-    const container = document.getElementById("featured" + category);
+    const container = document.getElementById("featured" + categoryKey);
     const { data, error } = await supabaseClient.from("articles")
         .select("slug, title, summary, category, featured_image, is_video, video_url, publish_date")
         .eq("status", "Published")
@@ -339,7 +339,7 @@ async function loadCompactCategory() {
         ["editor", { is_editor_pick: true }, 4]
     ];
     for (const [name, filters, limit] of sections) {
-        shown.push(...await loadSection(name + category, filters, limit, shown, true));
+        shown.push(...await loadSection(name + categoryKey, filters, limit, shown, true));
     }
 }
 
@@ -354,7 +354,7 @@ async function loadSection(targetId, filters = {}, limit = 4, excludeSlugs = [],
     for (const slug of excludeSlugs) query = query.neq("slug", slug);
 
     const { data, error } = await query.order("publish_date", { ascending: false }).limit(limit);
-    const isLatest = targetId === "latest" + category;
+    const isLatest = targetId === "latest" + categoryKey;
     if (error || !data?.length) {
         if (!isLatest || (compact && !error)) container.closest("section").hidden = true;
         else container.textContent = error ? "Latest stories temporarily unavailable." : "No additional stories yet.";
@@ -399,7 +399,7 @@ async function loadSection(targetId, filters = {}, limit = 4, excludeSlugs = [],
 }
 
 function loadLatest(featuredSlug) {
-    return loadSection("latest" + category, {}, 8, featuredSlug ? [featuredSlug] : []);
+    return loadSection("latest" + categoryKey, {}, 8, featuredSlug ? [featuredSlug] : []);
 }
 
 // ======================================
@@ -410,7 +410,7 @@ function loadOpinion(){
 
     loadSection(
 
-        "opinion" + category,
+        "opinion" + categoryKey,
 
         {
             is_opinion:true
@@ -431,7 +431,7 @@ function loadVideos(){
 
     loadSection(
 
-        "videos" + category,
+        "videos" + categoryKey,
 
         {
             is_video:true
@@ -452,7 +452,7 @@ function loadMostRead(){
 
     loadSection(
 
-        "mostRead" + category,
+        "mostRead" + categoryKey,
 
         {
             is_trending:true
@@ -473,7 +473,7 @@ function loadEditorsPicks(){
 
     loadSection(
 
-        "editor" + category,
+        "editor" + categoryKey,
 
         {
             is_editor_pick:true

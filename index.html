@@ -8,11 +8,11 @@
 <link rel="stylesheet" href="mobile.css?v=7">
 <script src="breaking-ticker.js" defer></script>
 <script src="home-hero.js" defer></script>
-<script src="mobile.js?v=8" defer></script>
+<script src="mobile.js?v=9" defer></script>
 <link rel="stylesheet" href="desktop-home.css?v=3">
-<script src="desktop-home.js?v=5" defer></script>
-<link rel="stylesheet" href="shared-ui.css">
-<link rel="stylesheet" href="homepage.css">
+<script src="desktop-home.js?v=6" defer></script>
+<link rel="stylesheet" href="shared-ui.css?v=2">
+<link rel="stylesheet" href="homepage.css?v=2">
 </head>
 
 <body>
@@ -25,11 +25,13 @@
     <nav>
   <a href="index.html" aria-current="page">Home</a>
   <a href="videos.html">Videos</a>
+  <a href="world.html">World</a>
   <a href="politics.html">Politics</a>
   <a href="business.html">Business</a>
   <a href="technology.html">Technology</a>
   <a href="sports.html">Sports</a>
   <a href="entertainment.html">Entertainment</a>
+  <a href="health-lifestyle.html">Health &amp; Lifestyle</a>
 </nav>
     <button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle theme">☀️</button>
 
@@ -43,7 +45,7 @@
 </section>
 <main class="mobile-only mobile-home">
     <section class="mobile-hero" aria-label="Lead stories">
-    <div id="mobileLead" aria-live="polite"><p>Loading top story…</p></div>
+    <div id="mobileLead" aria-live="polite"><span class="home-skeleton" role="status" aria-label="Loading stories"></span></div>
     <div id="mobileLeadControls" class="mobile-lead-controls" hidden>
         <span id="mobileLeadPosition"></span>
         <button type="button" id="mobileLeadPause" aria-label="Pause mobile lead stories">Ⅱ</button>
@@ -68,7 +70,7 @@
 <main class="desktop-home-only desktop-home-wrap desktop-home">
   <div class="desktop-news-grid">
       <section class="desktop-lead" aria-label="Lead stories">
-        <div id="desktopLeadStory" aria-live="polite">Loading top story…</div>
+        <div id="desktopLeadStory" aria-live="polite"><span class="home-skeleton" role="status" aria-label="Loading stories"></span></div>
         <div class="desktop-controls desktop-lead-controls" id="desktopLeadControls" hidden>
           <span id="desktopLeadPosition"></span>
           <button type="button" id="desktopLeadPause" aria-label="Pause lead stories">Ⅱ</button>
@@ -82,7 +84,7 @@
         <button type="button" data-feed="latest" aria-pressed="true" aria-controls="desktopUpdates">Latest</button>
         <button type="button" data-feed="trending" aria-pressed="false" aria-controls="desktopUpdates">Trending</button>
       </div>
-      <div id="desktopUpdates" aria-live="polite">Loading stories…</div>
+      <div id="desktopUpdates" aria-live="polite"><span class="home-skeleton" role="status" aria-label="Loading stories"></span></div>
       <button type="button" id="desktopMoreUpdates" aria-controls="desktopUpdates" aria-expanded="false" hidden>Show more stories</button>
     </aside>
   </div>
@@ -98,65 +100,19 @@
   <div id="channelsContainer"></div>
 </div>
 <button type="button" id="homeTop" aria-label="Back to top" hidden>↑</button>
-  <section class="beyond-channels">
-  <div class="section-title">
-    <h2>Beyond Channels</h2>
-  </div>
-
-<div class="channel-logos">
-    <a href="index.html" class="channel-card">
-      <img src="images/Beyond-News.png" alt="Beyond News">
-    </a>
-<!--
-    <a href="politics.html" class="channel-card">
-  <img src="images/Beyond-Politics.png" alt="Beyond Politics">
-</a>
-
-    <a href="business.html" class="channel-card">
-      <img src="images/Beyond-Business.png" alt="Beyond Business">
-    </a>
-
-    <a href="technology.html" class="channel-card">
-      <img src="images/beyond-Technology.png" alt="Beyond Technology">
-    </a>
-
-    <a href="sports.html" class="channel-card">
-      <img src="images/beyond-Sports.png" alt="Beyond Sports">
-    </a>
--->
-    <a href="entertainment.html" class="channel-card">
-      <img src="images/beyond-Entertainment.png" alt="Beyond Entertainment">
-    </a>
-
-    <a href="videos.html" class="channel-card">
-      <img src="images/beyond-Talks.png" alt="Beyond Talks">
-    </a>
-  </div>
-</section>
-<div class="channels-section">
-<!-- ======================================
-     FEATURED COVERAGE
-====================================== -->
-
-<section class="shows-section">
-
-    <div class="section-title">
-
-        <h2>Featured Coverage</h2>
-
+<div class="home-rows home-extras">
+  <section aria-labelledby="channelTitle">
+    <div class="row-heading"><h2 id="channelTitle">Beyond Channels</h2></div>
+    <div class="brand-strip">
+      <a href="index.html"><img src="images/Beyond-News.png" alt="">News</a>
+      <a href="entertainment.html"><img src="images/beyond-Entertainment.png" alt="">Entertainment</a>
+      <a href="videos.html"><img src="images/beyond-Talks.png" alt="">Talks</a>
     </div>
-
-    <div
-        class="shows-grid"
-        id="featuredCoverage">
-
-        <p>Loading...</p>
-
-    </div>
-
-</section>
-  
-
+  </section>
+  <section aria-labelledby="coverageTitle">
+    <div class="row-heading"><h2 id="coverageTitle">Featured Coverage</h2></div>
+    <div id="featuredCoverage"><span class="home-skeleton" role="status" aria-label="Loading coverage"></span></div>
+  </section>
 </div>
 <footer class="footer">
 
@@ -165,59 +121,60 @@
     <!-- BRAND -->
     <div class="footer-column">
 
-      <h3>BeyondNetworks</h3>
+      <a class="footer-logo" href="index.html"><img src="images/logo.png" alt="Beyond Networks home"></a>
 
       <p>
-        BeyondNetworks is your destination for the latest updates in
-        politics, business, sports, technology and entertainment.
+        News and videos from Beyond Networks, covering world affairs, politics, business, technology, sports, entertainment, health and lifestyle.
       </p>
 
     </div>
 
 
     <!-- QUICK LINKS -->
-    <div class="footer-column">
-
-      <h4>Quick Links</h4>
+    <details class="footer-column" open>
+      <summary>Quick Links</summary>
 
       <a href="index.html">Home</a>
       <a href="videos.html">Videos</a>
-      <a href="index.html#latestUpdates">Latest Stories</a>
-      <a href="#">Contact</a>
+      <a id="footerLatest" href="#mobileLatest">Latest Stories</a>
 
-    </div>
+
+    </details>
 
 
     <!-- OUR BRANDS -->
-    <div class="footer-column">
-
-      <h4>Our Brands</h4>
+    <details class="footer-column" open>
+      <summary>Our Brands</summary>
 
       <a href="index.html">Beyond Networks</a>
-      <a href="politics.html">Beyond News</a>
+      <a href="index.html">Beyond News</a>
       <a href="entertainment.html">Beyond Entertainment</a>
 
-    </div>
+    </details>
 
 
     <!-- CATEGORIES -->
-    <div class="footer-column">
+    <details class="footer-column" open>
+      <summary>Categories</summary>
 
-      <h4>Categories</h4>
-
+      <a href="world.html">World</a>
       <a href="politics.html">Politics</a>
       <a href="business.html">Business</a>
       <a href="technology.html">Technology</a>
       <a href="sports.html">Sports</a>
       <a href="entertainment.html">Entertainment</a>
+      <a href="health-lifestyle.html">Health &amp; Lifestyle</a>
 
-    </div>
+    </details>
 
 
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <symbol id="ig" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/></g><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor"/></symbol>
+      <symbol id="yt" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M6 4h12q5 0 5 5v6q0 5-5 5H6q-5 0-5-5V9q0-5 5-5M10 8v8l7-4z"/></symbol>
+    </svg>
     <!-- FOLLOW US -->
-    <div class="footer-column">
-
-      <h4>Follow Us</h4>
+    <details class="footer-column" open>
+      <summary>Follow Us</summary>
 
 
       <strong>Beyond News</strong>
@@ -226,14 +183,14 @@
         href="https://www.instagram.com/beyondnewstelugu/"
         target="_blank"
         rel="noopener noreferrer">
-        Instagram
+        <svg width="18" height="18" aria-hidden="true"><use href="#ig"/></svg>Instagram
       </a>
 
       <a
         href="https://www.youtube.com/@beyondnewstelugu"
         target="_blank"
         rel="noopener noreferrer">
-        YouTube
+        <svg width="18" height="18" aria-hidden="true"><use href="#yt"/></svg>YouTube
       </a>
 
 
@@ -243,14 +200,14 @@
         href="https://www.instagram.com/beyondnetworksindia/"
         target="_blank"
         rel="noopener noreferrer">
-        Instagram
+        <svg width="18" height="18" aria-hidden="true"><use href="#ig"/></svg>Instagram
       </a>
 
       <a
         href="https://www.youtube.com/@beyondnetworks"
         target="_blank"
         rel="noopener noreferrer">
-        YouTube
+        <svg width="18" height="18" aria-hidden="true"><use href="#yt"/></svg>YouTube
       </a>
 
 
@@ -260,17 +217,17 @@
         href="https://www.instagram.com/beyondentertainmentsin/"
         target="_blank"
         rel="noopener noreferrer">
-        Instagram
+        <svg width="18" height="18" aria-hidden="true"><use href="#ig"/></svg>Instagram
       </a>
 
       <a
         href="https://www.youtube.com/@beyondentertainmentindia"
         target="_blank"
         rel="noopener noreferrer">
-        YouTube
+        <svg width="18" height="18" aria-hidden="true"><use href="#yt"/></svg>YouTube
       </a>
 
-    </div>
+    </details>
 
   </div>
 
@@ -287,7 +244,7 @@
  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="cms/js/supabase.js"></script>
 <script src="cms/js/video-media.js"></script>
-<script src="cms/js/home.js?v=3"></script>
+<script src="cms/js/home.js?v=4"></script>
 <script src="theme.js?v=2"></script>
 </body>
 </html>
