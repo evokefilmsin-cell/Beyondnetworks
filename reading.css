@@ -398,3 +398,17 @@
 .article-ad .adsbygoogle { display: block; }
 
 .article-ad:has(.adsbygoogle[data-ad-status="unfilled"]) { display: none; }
+
+/* Make each trending story a single native link, including its thumbnail. */
+#trendingNewsArticle > a.mini-news {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+}
+#trendingNewsArticle > a.mini-news:focus-visible {
+    outline: 2px solid var(--reading-accent);
+    outline-offset: -2px;
+}
+#trendingNewsArticle > a.mini-news:hover .mini-title {
+    text-decoration: underline;
+}
