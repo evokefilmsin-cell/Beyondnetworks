@@ -293,3 +293,17 @@ body .brand-strip a, body #featuredCoverage :is(a, h3) { color: white; }
         #featuredCoverage a:hover img { transform: scale(1.04); }
     }
 }
+
+/* The existing story link covers the full desktop lead, not its sibling controls. */
+#desktopLeadStory .desktop-read-story { position: static; }
+#desktopLeadStory .desktop-read-story::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    cursor: pointer;
+}
+#desktopLeadStory .desktop-read-story:focus-visible::after {
+    outline: 2px solid white;
+    outline-offset: -4px;
+}
