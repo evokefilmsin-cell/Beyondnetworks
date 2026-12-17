@@ -971,50 +971,36 @@ async function loadTrendingSidebar() {
     }
 
 
-    sidebar.innerHTML =
-        "";
+    const cards = data.map(article => {
+        const link = document.createElement("a");
+        link.className = "mini-news";
+        link.href = "article.html?slug=" + encodeURIComponent(article.slug);
 
+        const image = document.createElement("img");
+        image.src = article.featured_image || "images/logo.png";
+        image.alt = "";
+        image.loading = "lazy";
+        image.addEventListener("error", () => {
+            image.src = "images/logo.png";
+        }, { once: true });
 
-    data.forEach(
-        article => {
+        const content = document.createElement("div");
+        content.className = "mini-content";
+        const category = document.createElement("span");
+        category.className = "mini-category";
+        category.textContent = article.category || "News";
+        const heading = document.createElement("h4");
+        heading.className = "mini-title";
+        heading.textContent = article.title || "";
+        content.append(category, heading);
 
-            sidebar.innerHTML += `
+        const copy = document.createElement("div");
+        copy.append(content);
+        link.append(image, copy);
+        return link;
+    });
 
-                <div class="mini-news">
-
-                    <img
-                        src="${article.featured_image || ""}"
-                        alt="${article.title || ""}"
-                    >
-
-                    <div>
-
-                        <div class="mini-content">
-
-                            <span class="mini-category">
-                                ${article.category || "News"}
-                            </span>
-
-                            <h4 class="mini-title">
-
-                                <a
-                                    href="article.html?slug=${encodeURIComponent(article.slug)}"
-                                >
-                                    ${article.title || ""}
-                                </a>
-
-                            </h4>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-            `;
-
-        }
-    );
+    sidebar.replaceChildren(...cards);
 
 }
 
